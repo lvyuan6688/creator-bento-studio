@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Creator Bento Studio · 七平台创作者总控台</title>
+<link rel="icon" href="./assets/app_icon.ico?v=1" />
+<link rel="stylesheet" href="./static/styles.css?v=1" />
+<link rel="stylesheet" href="./static/theme-apple.css?v=1" />
+</head>
+<body data-accent="overview" data-theme="apple" data-view="overview">
+<div class="ambient-glow" aria-hidden="true"></div>
+<div class="ambient-grid" aria-hidden="true"></div>
+
+<div class="bento-shell">
+  <!-- Minimalist Floating Top Dock (replaces legacy 268px sidebar) -->
+  <header class="top-dock">
+    <div class="dock-inner">
+      <div class="dock-left">
+        <button class="dock-brand" type="button" onclick="switchTab('overview', true)" aria-label="返回全域作战室">
+          <span class="brand-prism" aria-hidden="true">
+            <svg viewBox="0 0 28 28" width="22" height="22" fill="none">
+              <defs>
+                <linearGradient id="lgBlue" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3B82F6"/><stop offset="100%" stop-color="#1D4ED8"/></linearGradient>
+                <linearGradient id="lgOrange" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FB923C"/><stop offset="100%" stop-color="#EA580C"/></linearGradient>
+                <linearGradient id="lgGreen" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#34D399"/><stop offset="100%" stop-color="#059669"/></linearGradient>
+                <linearGradient id="lgIndigo" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#818CF8"/><stop offset="100%" stop-color="#4F46E5"/></linearGradient>
+              </defs>
+              <rect x="2" y="2" width="14.5" height="11" rx="3.4" fill="url(#lgBlue)"/>
+              <path d="M5 9.2 7.8 7.1 10.2 8.2 13.6 4.8" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect x="18.5" y="2" width="7.5" height="11" rx="3.2" fill="url(#lgOrange)"/>
+              <rect x="2" y="15" width="7.5" height="11" rx="3.2" fill="url(#lgGreen)"/>
+              <path d="m4 20.6 1.4 1.4 2.4-2.8" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect x="11.5" y="15" width="14.5" height="11" rx="3.4" fill="url(#lgIndigo)"/>
+              <path d="M18.8 17.1 19.8 19.6 22.3 20.5 19.8 21.4 18.8 23.9 17.8 21.4 15.3 20.5 17.8 19.6Z" fill="#FFFFFF"/>
+            </svg>
+          </span>
+          <span class="brand-title">Creator Bento</span>
+        </button>
+
+        <div class="tele-anchor">
+          <button class="status-pill" id="btn-tele-popover" type="button" onclick="toggleTelePopover(event)" data-tip="点击查看五线通道遥测与单路刷新">
+            <span class="live-dot" id="rail-heartbeat"></span>
+            <span id="rail-status-txt">演示模式</span>
+          </button>
+          <div class="tele-popover" id="tele-popover" role="dialog" aria-label="通道遥测">
+            <div class="tele-head">
+              <span>五线通道遥测</span>
+              <span class="tele-time" id="tele-last-sync">-</span>
+            </div>
+            <div class="tele-list" id="tele-list"></div>
+            <div class="tele-note" id="tele-note"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Horizontal Pill Navigation with Sliding White Indicator -->
+      <nav class="dock-nav" id="nav-list" aria-label="主导航">
+        <div class="nav-indicator" id="nav-indicator" aria-hidden="true"></div>
+        <button class="nav-item active" data-tab="overview" onclick="switchTab('overview', true)">
+          <span class="nav-text">作战室</span>
+          <span class="nav-badge" id="nb-overview" hidden></span>
+        </button>
+        <button class="nav-item" data-tab="toutiao" onclick="switchTab('toutiao', true)">
+          <span class="nav-text">头条</span>
+          <span class="nav-badge" id="nb-toutiao" hidden></span>
+        </button>
+        <button class="nav-item" data-tab="wechat" onclick="switchTab('wechat', true)">
+          <span class="nav-text">公众号</span>
+          <span class="nav-badge" id="nb-wechat" hidden></span>
+        </button>
+        <button class="nav-item" data-tab="douyin" onclick="switchTab('douyin', true)">
+          <span class="nav-text">抖音</span>
+          <span class="nav-badge" id="nb-douyin" hidden></span>
+        </button>
+        <button class="nav-item" data-tab="x" onclick="switchTab('x', true)">
+          <span class="nav-text">X</span>
+          <span class="nav-badge" id="nb-x" hidden></span>
+        </button>
+        <button class="nav-item" data-tab="xianyu" onclick="switchTab('xianyu', true)">
+          <span class="nav-text">闲鱼</span>
+          <span class="nav-badge" id="nb-xianyu" hidden></span>
+        </button>
+        <button class="nav-item" data-tab="xhs" onclick="switchTab('xhs', true)">
+          <span class="nav-text">小红书</span>
+          <span class="nav-badge" id="nb-xhs" hidden></span>
+        </button>
+        <button class="nav-item" data-tab="bili" onclick="switchTab('bili', true)">
+          <span class="nav-text">B站</span>
+          <span class="nav-badge" id="nb-bili" hidden></span>
+        </button>
+      </nav>
+
+      <div class="dock-right">
+        <button class="bell-btn" id="btn-bell-demo" type="button" onclick="triggerBellDemo()" data-tip="点我弹出 Sonner 3D 扑克堆叠通知" aria-label="通知与动效演示">
+          <span id="ico-dock-bell"></span>
+          <span class="bell-badge" id="dock-bell-badge">3</span>
+        </button>
+        <button class="theme-toggle" id="btn-theme-toggle" type="button" onclick="toggleTheme()" data-tip="切换「苹果亮白 ↔ 黑金暗夜」">
+          <span id="ico-theme-toggle"></span>
+          <span id="lbl-theme-toggle">暗夜</span>
+        </button>
+        <button class="btn btn-primary dock-sync-btn" id="btn-refresh-all" onclick="triggerRefresh('all')">
+          <span class="btn-ico" id="ico-btn-sync"></span>
+          <span id="btn-refresh-label">同步</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Centered Main Canvas -->
+  <div class="bento-workspace">
+    <!-- Hidden on overview so 3-col Bento fills the entire fold; visible on 7 platform detail views -->
+    <div class="subpage-header" id="subpage-header">
+      <div class="subpage-left">
+        <div class="cmd-title-row">
+          <h1 id="page-title">全域作战室</h1>
+          <span class="accent-pill" id="page-pill">七线联动真账本</span>
+        </div>
+        <div class="cmd-sub" id="page-sub">正在聚合本地真实数据…</div>
+      </div>
+      <div class="subpage-right">
+        <button class="cmdk-trigger" id="btn-cmdk-trigger" type="button" onclick="openCmdk()" aria-label="打开全局指挥面板 (Ctrl+K)">
+          <span class="cmdk-trigger-ico" id="ico-cmdk-search"></span>
+          <span class="cmdk-trigger-text">搜索平台或动作…</span>
+          <kbd class="cmdk-trigger-kbd">⌘K</kbd>
+        </button>
+        <div class="rev-pill" id="rev-pill" data-tip="累计已知变现总额（仅统计已接记账四线）">
+          <span class="rev-label">累计已知变现</span>
+          <span class="rev-val tabular" id="lbl-total-cny">¥0.00</span>
+        </div>
+        <button class="btn btn-surface btn-sm" onclick="openManualModal('record')" id="btn-manual-top">
+          <span class="btn-ico" id="ico-btn-plus"></span>
+          <span>记一笔</span>
+        </button>
+        <button class="btn btn-delta btn-sm" id="btn-delta" onclick="openDeltaModal()" title="查看本次刷新与上次刷新的全平台增量变化（快捷键 D）">
+          <span class="btn-ico" id="ico-btn-delta"></span>
+          <span>增量</span>
+          <span class="delta-btn-badge" id="delta-btn-badge">-</span>
+        </button>
+      </div>
+    </div>
+
+    <main class="stage">
+      <section class="panel active" id="panel-overview"></section>
+      <section class="panel" id="panel-toutiao"></section>
+      <section class="panel" id="panel-wechat"></section>
+      <section class="panel" id="panel-douyin"></section>
+      <section class="panel" id="panel-x"></section>
+      <section class="panel" id="panel-xianyu"></section>
+      <section class="panel" id="panel-xhs"></section>
+      <section class="panel" id="panel-bili"></section>
+    </main>
+  </div>
+</div>
+
+<!-- Floating UI Smart Tooltip -->
+<div class="chart-tooltip" id="chart-tooltip" role="tooltip" aria-hidden="true" data-placement="top">
+  <div class="tt-content" id="chart-tooltip-content"></div>
+  <div class="tt-arrow" id="chart-tooltip-arrow" aria-hidden="true"></div>
+</div>
+
+<!-- cmdk Global Command Palette -->
+<div class="cmdk-mask" id="cmdk-mask" onclick="if(event.target===this) closeCmdk()">
+  <div class="cmdk-dialog" id="cmdk-dialog" role="dialog" aria-modal="true" aria-label="全局指挥面板">
+    <div class="cmdk-input-row">
+      <span class="cmdk-search-ico" id="ico-cmdk-modal"></span>
+      <input type="text" id="cmdk-input" autocomplete="off" spellcheck="false" placeholder="输入平台名、同步、记账、后台或「演示」…" />
+      <kbd class="cmdk-esc">ESC</kbd>
+    </div>
+    <div class="cmdk-list" id="cmdk-list" role="listbox"></div>
+    <div class="cmdk-foot">
+      <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
+      <span><kbd>↵</kbd> 执行</span>
+      <span><kbd>ESC</kbd> 关闭</span>
+      <span class="cmdk-foot-right">离线本地引擎 · 零外网依赖</span>
+    </div>
+  </div>
+</div>
+
+<!-- Slide-Over Detail Drawer -->
+<div class="drawer-backdrop" id="drawer-backdrop" onclick="closeDrawer()"></div>
+<aside class="drawer" id="detail-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+  <div class="drawer-head">
+    <div>
+      <div class="drawer-eyebrow" id="drawer-tag">详情</div>
+      <h2 id="drawer-title">内容详情</h2>
+    </div>
+    <button class="icon-btn" onclick="closeDrawer()" aria-label="关闭抽屉" id="drawer-close-btn"></button>
+  </div>
+  <div class="drawer-body" id="drawer-body"></div>
+  <div class="drawer-foot" id="drawer-foot"></div>
+</aside>
+
+<!-- Manual Ledger / Set Totals Modal -->
+<div class="modal-mask" id="manual-modal" onclick="if(event.target===this) closeManualModal()">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="manual-modal-title">
+    <div class="modal-head">
+      <div>
+        <h3 id="manual-modal-title">私域加粉与变现账本</h3>
+        <div class="modal-sub">演示模式自动写入浏览器 localStorage，刷新即保留</div>
+      </div>
+      <button class="icon-btn" onclick="closeManualModal()" aria-label="关闭弹窗" id="modal-close-btn"></button>
+    </div>
+
+    <div class="seg-tabs" id="manual-seg-tabs">
+      <div class="seg-thumb" id="manual-seg-thumb"></div>
+      <button class="seg-btn active" data-mode="record" onclick="switchManualMode('record')">记一笔增量</button>
+      <button class="seg-btn" data-mode="totals" onclick="switchManualMode('totals')">校准累计基数</button>
+    </div>
+
+    <div id="manual-mode-record">
+      <div class="field">
+        <label for="m-kind">平台与类型</label>
+        <select id="m-kind">
+          <option value="x:lead">X @creator_demo → 私域新线索（人数）</option>
+          <option value="x:revenue">X @creator_demo → 咨询成交金额（¥）</option>
+          <option value="douyin:lead">抖音 → 后端咨询/引流（单数）</option>
+          <option value="douyin:revenue">抖音 → 后端变现分成（¥）</option>
+          <option value="wechat:revenue">公众号 → 返佣/商单/额外收入（¥）</option>
+        </select>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="m-val">增加数值</label>
+          <input type="number" step="0.01" min="0.01" id="m-val" value="1" placeholder="1 或 299" />
+        </div>
+        <div class="field">
+          <label for="m-note">备注（选填）</label>
+          <input type="text" id="m-note" placeholder="如：羊绒外套询单 / 返佣" />
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-surface" onclick="closeManualModal()">取消</button>
+        <button class="btn btn-primary" onclick="submitManual()">确认入账</button>
+      </div>
+      <div class="history-wrap" id="manual-history"></div>
+    </div>
+
+    <div id="manual-mode-totals" style="display:none">
+      <div class="field-row">
+        <div class="field">
+          <label for="t-x-leads">X 累计私域线索</label>
+          <input type="number" min="0" step="1" id="t-x-leads" />
+        </div>
+        <div class="field">
+          <label for="t-x-rev">X 累计成交（¥）</label>
+          <input type="number" min="0" step="0.01" id="t-x-rev" />
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="t-dy-leads">抖音累计咨询单</label>
+          <input type="number" min="0" step="1" id="t-dy-leads" />
+        </div>
+        <div class="field">
+          <label for="t-dy-rev">抖音后端分成（¥）</label>
+          <input type="number" min="0" step="0.01" id="t-dy-rev" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="t-wx-rev">公众号返佣 / 额外收入（¥）</label>
+        <input type="number" min="0" step="0.01" id="t-wx-rev" />
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-surface" onclick="closeManualModal()">取消</button>
+        <button class="btn btn-primary" onclick="submitTotals()">保存校准值</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Sync Delta Comparison Modal -->
+<div class="modal-mask" id="delta-modal" onclick="if(event.target===this) closeDeltaModal()">
+  <div class="modal delta-modal" role="dialog" aria-modal="true" aria-labelledby="delta-modal-title">
+    <div class="modal-head">
+      <div>
+        <h3 id="delta-modal-title">刷新增量对比 · 本次 vs 上次</h3>
+        <div class="modal-sub" id="delta-modal-sub">正在对比最新刷新与上次快照…</div>
+      </div>
+      <button class="icon-btn" onclick="closeDeltaModal()" aria-label="关闭增量弹窗" id="delta-close-btn"></button>
+    </div>
+
+    <div class="delta-toolbar">
+      <label class="delta-select-wrap">
+        <span>对比基准：</span>
+        <select id="delta-base-select" onchange="onDeltaBaseChange(this.value)"></select>
+      </label>
+      <div class="delta-toolbar-actions">
+        <button class="btn btn-sm btn-surface" onclick="markDeltaBaseline()" title="将当前数值锁定为新的零点基准">设为新基准</button>
+        <button class="btn btn-sm btn-primary" id="delta-resync-btn" onclick="refreshFromDeltaModal()">立即再刷一次</button>
+      </div>
+    </div>
+
+    <div class="delta-summary-grid" id="delta-summary-grid"></div>
+    <div class="delta-platforms" id="delta-platforms"></div>
+  </div>
+</div>
+
+<!-- Screenshot Lightbox Modal -->
+<div class="modal-mask shot-modal" id="shot-modal" onclick="this.classList.remove('show')">
+  <div class="shot-modal-inner" onclick="event.stopPropagation()">
+    <img id="shot-modal-img" src="" alt="抖音小站页面截图" />
+    <div class="shot-modal-bar">
+      <span>演示截图预览</span>
+      <button class="btn btn-sm btn-surface" onclick="document.getElementById('shot-modal').classList.remove('show')">关闭 (Esc)</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sonner-style 3D Stacked Toast Stack -->
+<div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+<script src="./static/vendor/embla-carousel.umd.js"></script>
+<script type="module">
+  window.__KINETIC__ = window.__KINETIC__ || { numberFlowReady: false, FloatingUIDOM: null };
+  try {
+    const [nfMod, flMod] = await Promise.all([
+      import('./static/vendor/number-flow.bundle.mjs'),
+      import('./static/vendor/floating-ui-dom.bundle.mjs'),
+    ]);
+    if (nfMod && typeof nfMod.define === 'function' && !customElements.get('number-flow')) {
+      nfMod.define('number-flow');
+    } else if (nfMod && nfMod.default && !customElements.get('number-flow')) {
+      customElements.define('number-flow', nfMod.default);
+    }
+    window.__KINETIC__.numberFlowReady = Boolean(customElements.get('number-flow'));
+    window.__KINETIC__.NumberFlowMod = nfMod;
+    window.__KINETIC__.FloatingUIDOM = flMod;
+  } catch (err) {
+    console.warn('[kinetic] 离线动效包加载降级:', err);
+  }
+  window.dispatchEvent(new CustomEvent('kinetic:ready'));
+</script>
+<script src="./static/demo-data.js?v=1"></script>
+<script src="./static/app.js?v=1"></script>
+</body>
+</html>
