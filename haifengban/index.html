@@ -1,0 +1,3088 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><text y='52' font-size='52'>🛹</text></svg>" />
+<title>海风坂 v5.0 · 宫崎骏夏日滑板</title>
+<style>
+  :root {
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #1b6ca8;
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    color: #fff;
+    touch-action: none;
+  }
+
+  /* 全景宫崎骏海天背景层（锁定地平线 + 轻微视差 + 夕阳滤镜切换） */
+  #backdrop-layer {
+    position: fixed;
+    inset: -24px -48px;
+    background: url('./assets/backdrop.webp') center 76% / cover no-repeat;
+    z-index: 0;
+    will-change: transform, filter;
+    transition: filter 650ms var(--ease-out);
+  }
+  body.sunset #backdrop-layer {
+    filter: sepia(0.32) saturate(1.45) hue-rotate(-22deg) brightness(0.92);
+  }
+
+  /* 阳光微晕层（左上暖阳耀斑） */
+  #sun-glow {
+    position: fixed; inset: 0; z-index: 2; pointer-events: none;
+    background: radial-gradient(circle at 26% 14%, rgba(255, 250, 224, 0.32) 0%, rgba(255, 245, 200, 0.08) 28%, transparent 58%);
+    transition: background 650ms ease;
+  }
+  body.sunset #sun-glow {
+    background: radial-gradient(circle at 52% 28%, rgba(255, 168, 76, 0.42) 0%, rgba(251, 113, 133, 0.14) 36%, transparent 66%);
+  }
+
+  #canvas-wrap { position: fixed; inset: 0; z-index: 1; }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  /* 子弹时间胶片暗角 & 加速速度线 */
+  #fx-vignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 4;
+    background: radial-gradient(circle at 50% 56%, rgba(14,165,233,0) 44%, rgba(6,34,58,0.58) 100%);
+    opacity: 0; transition: opacity 220ms var(--ease-out);
+  }
+  #fx-vignette.active { opacity: 1; }
+  #fx-speedlines {
+    position: fixed; inset: 0; pointer-events: none; z-index: 3;
+    opacity: 0; transition: opacity 200ms ease;
+    background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,0.24) 0deg 1deg, transparent 1deg 8.5deg);
+    -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 48%, black 88%);
+    mask-image: radial-gradient(circle at 50% 50%, transparent 48%, black 88%);
+  }
+  #fx-speedlines.active { opacity: 0.72; animation: spinLines 0.5s linear infinite; }
+  @keyframes spinLines { to { transform: rotate(8.5deg); } }
+
+  /* 轻盈无压迫感电影 HUD */
+  .hud {
+    position: fixed; top: 16px; left: 20px; right: 20px; z-index: 10;
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
+    pointer-events: none;
+    transition: opacity 280ms var(--ease-out), transform 280ms var(--ease-out);
+  }
+  .hud.hidden { opacity: 0; transform: translateY(-16px); }
+
+  .hud-left { display: flex; flex-direction: column; gap: 6px; }
+  .speed-line {
+    display: flex; align-items: baseline; gap: 12px;
+    text-shadow: 0 2px 12px rgba(10, 42, 74, 0.55);
+  }
+  .speed-num { font-size: 36px; font-weight: 900; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .speed-unit { font-size: 13px; font-weight: 700; opacity: 0.88; margin-left: 3px; }
+  .score-val {
+    font-size: 20px; font-weight: 900; color: #fde047; font-variant-numeric: tabular-nums;
+    text-shadow: 0 2px 10px rgba(120, 53, 15, 0.65);
+  }
+  .hearts { display: flex; gap: 6px; align-items: center; }
+  .life-tag {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(225, 29, 72, 0.78); border: 1.5px solid rgba(255,255,255,0.85);
+    border-radius: 999px; padding: 2px 10px; font-size: 11px; font-weight: 900; color: #fff;
+    box-shadow: 0 3px 10px rgba(225,29,72,0.4);
+  }
+  .life-tag.shielded { background: rgba(14, 165, 233, 0.86); box-shadow: 0 3px 12px rgba(56,189,248,0.55); }
+  .mission-bar {
+    margin-top: 5px; text-align: center;
+    background: rgba(12, 42, 70, 0.44); backdrop-filter: blur(8px);
+    border: 1px solid rgba(254, 240, 138, 0.48); border-radius: 999px;
+    padding: 3px 12px; font-size: 12px; font-weight: 800; color: #fef08a;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.45);
+  }
+  .zone-pill {
+    display: inline-block; font-size: 11px; font-weight: 900; padding: 1px 8px;
+    border-radius: 999px; background: rgba(56,189,248,0.28); color: #e0f2fe;
+  }
+  @keyframes coinPopAnim {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.36); color: #ffffff; }
+    100% { transform: scale(1); }
+  }
+  .coin-pop { animation: coinPopAnim 220ms var(--ease-out); }
+  .coin-float {
+    position: fixed; left: 50%; top: 48%; pointer-events: none; z-index: 13;
+    font-size: 20px; font-weight: 900; color: #fde047;
+    text-shadow: 0 2px 0 rgba(120, 53, 15, 0.85), 0 0 12px rgba(250, 204, 21, 0.7);
+    animation: coinFloatUp 520ms var(--ease-out) forwards;
+  }
+  @keyframes coinFloatUp {
+    0% { opacity: 1; transform: translate(-50%, 0) scale(0.8); }
+    45% { opacity: 1; transform: translate(-50%, -36px) scale(1.18); }
+    100% { opacity: 0; transform: translate(-50%, -72px) scale(0.95); }
+  }
+  .action-btns { display: flex; gap: 8px; pointer-events: auto; }
+  #dash-btn {
+    background: linear-gradient(135deg, #f97316, #ea580c); color: #fff;
+    border: 1.5px solid rgba(255,255,255,0.9); border-radius: 999px;
+    padding: 9px 15px; font-size: 13px; font-weight: 900; cursor: pointer;
+    box-shadow: 0 8px 22px rgba(234, 88, 12, 0.45);
+    transition: transform 120ms ease, opacity 160ms ease;
+  }
+  #dash-btn.cooling { opacity: 0.52; background: rgba(51, 65, 85, 0.82); }
+  #dash-btn:active { transform: scale(0.93); }
+
+  /* 顶部极细海风里程条 */
+  .hud-center {
+    flex: 1; max-width: 340px; margin: 4px auto 0;
+    background: rgba(12, 42, 70, 0.34);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.38);
+    border-radius: 999px;
+    padding: 7px 14px 9px;
+  }
+  .progress-head {
+    display: flex; justify-content: space-between; font-size: 12px; font-weight: 800;
+    letter-spacing: 0.03em; margin-bottom: 5px; color: #f0f9ff;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.35);
+  }
+  .progress-track { height: 6px; border-radius: 99px; background: rgba(255,255,255,0.24); overflow: hidden; }
+  .progress-fill {
+    height: 100%; width: 0%; border-radius: 99px;
+    background: linear-gradient(90deg, #7dd3fc, #fef08a);
+    box-shadow: 0 0 10px rgba(254, 240, 138, 0.65);
+    transition: width 100ms linear;
+  }
+
+  /* 右侧按钮与单行子弹时间槽 */
+  .hud-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .btn-row { display: flex; gap: 7px; pointer-events: auto; }
+  .glass-btn {
+    border: 1px solid rgba(255,255,255,0.46);
+    background: rgba(12, 42, 70, 0.36);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: #fff; border-radius: 999px;
+    padding: 6px 12px; font-size: 12px; font-weight: 800; white-space: nowrap;
+    cursor: pointer; transition: transform 140ms var(--ease-out), background 140ms ease;
+  }
+  .glass-btn:hover { background: rgba(12, 42, 70, 0.56); transform: translateY(-1px); }
+  .glass-btn:active { transform: scale(0.95); }
+
+  .bt-box {
+    width: 184px;
+    background: rgba(12, 42, 70, 0.36);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.38);
+    border-radius: 12px; padding: 6px 11px 8px;
+  }
+  .bt-label {
+    display: flex; justify-content: space-between; align-items: center; white-space: nowrap;
+    font-size: 12px; font-weight: 800; color: #e0f2fe; margin-bottom: 5px;
+  }
+  .bt-bar { height: 6px; border-radius: 99px; background: rgba(255,255,255,0.22); overflow: hidden; }
+  .bt-fill {
+    height: 100%; width: 100%; border-radius: 99px;
+    background: linear-gradient(90deg, #38bdf8, #a5f3fc);
+    box-shadow: 0 0 8px rgba(56,189,248,0.7);
+    transition: width 60ms linear;
+  }
+
+  /* 连击与飘字 */
+  #toast-layer { position: fixed; inset: 0; pointer-events: none; z-index: 12; }
+  #combo-badge {
+    position: fixed; top: 96px; right: 22px; z-index: 12; pointer-events: none;
+    background: linear-gradient(135deg, #f59e0b, #ea580c);
+    color: #fff; font-weight: 900; font-size: 18px; padding: 5px 14px;
+    border-radius: 999px; border: 2px solid rgba(255,255,255,0.9);
+    box-shadow: 0 8px 20px rgba(234,88,12,0.42);
+    opacity: 0; transform: scale(0.7);
+    transition: opacity 180ms ease, transform 240ms var(--ease-out);
+  }
+  #combo-badge.show { opacity: 1; transform: scale(1); }
+  .pop-msg {
+    position: fixed; left: 50%; top: 32%; transform: translate(-50%, -50%);
+    font-size: 25px; font-weight: 900; letter-spacing: 0.03em;
+    color: #fff; text-shadow: 0 3px 0 rgba(12, 52, 84, 0.72), 0 8px 24px rgba(0,0,0,0.34);
+    animation: popFloat 880ms var(--ease-out) forwards;
+    white-space: nowrap; pointer-events: none;
+  }
+  @keyframes popFloat {
+    0% { opacity: 0; transform: translate(-50%, -20%) scale(0.72); }
+    20% { opacity: 1; transform: translate(-50%, -54%) scale(1.08); }
+    100% { opacity: 0; transform: translate(-50%, -128%) scale(0.95); }
+  }
+
+  /* 底部低调操作提示 */
+  .touch-bar {
+    position: fixed; bottom: 16px; left: 20px; right: 20px; z-index: 11;
+    display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none;
+  }
+  .touch-hint {
+    background: rgba(12, 36, 58, 0.42); color: rgba(240, 249, 255, 0.92);
+    backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.22);
+    padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 700;
+  }
+  #bt-hold-btn {
+    pointer-events: auto;
+    background: rgba(14, 165, 233, 0.85); color: #fff;
+    border: 1.5px solid rgba(255,255,255,0.85); border-radius: 999px;
+    padding: 9px 16px; font-size: 13px; font-weight: 800; cursor: pointer;
+    box-shadow: 0 8px 22px rgba(2, 132, 199, 0.4);
+  }
+
+  /* 电影海报风开场悬浮层（绝不遮挡海天美景！） */
+  .title-screen {
+    position: fixed; inset: 0; z-index: 20;
+    display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+    padding: 40px 24px 36px;
+    background: linear-gradient(180deg, rgba(10,40,70,0.12) 0%, transparent 45%, rgba(8,28,48,0.52) 100%);
+    transition: opacity 320ms var(--ease-out), visibility 320ms ease;
+  }
+  .title-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  .hero-top { text-align: center; margin-top: 8px; }
+  .hero-kicker {
+    display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 0.22em;
+    color: #fef9c3; background: rgba(12, 42, 70, 0.36); backdrop-filter: blur(8px);
+    padding: 5px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.35);
+    margin-bottom: 10px;
+  }
+  .hero-title {
+    font-size: clamp(38px, 6vw, 62px); font-weight: 900; letter-spacing: 0.14em; color: #ffffff;
+    text-shadow: 0 4px 24px rgba(8, 42, 74, 0.55), 0 2px 0 rgba(12, 74, 110, 0.65);
+    line-height: 1.1;
+  }
+  .hero-sub {
+    margin-top: 8px; font-size: 15px; font-weight: 600; color: rgba(255,255,255,0.94);
+    text-shadow: 0 2px 10px rgba(8, 35, 62, 0.65);
+  }
+  .hero-bottom {
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    width: min(560px, 94vw);
+  }
+  .cta-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
+  .cta-btn {
+    border: 2px solid rgba(255,255,255,0.92);
+    background: linear-gradient(135deg, rgba(14,165,233,0.92), rgba(2,132,199,0.94));
+    color: #fff; font-size: 17px; font-weight: 900; letter-spacing: 0.08em;
+    padding: 13px 34px; border-radius: 999px; cursor: pointer;
+    box-shadow: 0 12px 32px rgba(2, 132, 199, 0.48);
+    transition: transform 160ms var(--ease-out), filter 160ms ease;
+  }
+  .cta-btn:hover { transform: translateY(-2px) scale(1.02); filter: brightness(1.07); }
+  .cta-btn:active { transform: scale(0.97); }
+  .chip {
+    border: 1.5px solid rgba(255,255,255,0.55); background: rgba(12, 42, 70, 0.38);
+    backdrop-filter: blur(8px); color: #fff; border-radius: 999px;
+    padding: 9px 16px; font-size: 13px; font-weight: 800; cursor: pointer;
+  }
+  .chip.active { background: rgba(255,255,255,0.92); color: #0c4a6e; border-color: #fff; }
+  .key-strip {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+    font-size: 12px; font-weight: 700; color: rgba(240, 249, 255, 0.92);
+  }
+  .key-strip span {
+    background: rgba(10, 32, 54, 0.44); backdrop-filter: blur(6px);
+    padding: 4px 11px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.22);
+  }
+
+  /* 结算玻璃卡 */
+  .overlay {
+    position: fixed; inset: 0; z-index: 22;
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+    background: rgba(8, 28, 48, 0.42); backdrop-filter: blur(6px);
+    transition: opacity 280ms var(--ease-out), visibility 280ms ease;
+  }
+  .overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  .end-card {
+    width: min(440px, 92vw);
+    background: rgba(255, 252, 245, 0.94); color: #0f2942;
+    border: 2.5px solid #fff; border-radius: 24px; padding: 26px 24px 22px;
+    text-align: center; box-shadow: 0 24px 60px rgba(8, 32, 58, 0.38);
+  }
+  .grade-stamp {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 66px; height: 66px; border-radius: 50%; margin: 6px auto 8px;
+    background: linear-gradient(135deg, #f59e0b, #ea580c);
+    color: #fff; font-size: 32px; font-weight: 900;
+    border: 4px solid #fff; box-shadow: 0 10px 24px rgba(234,88,12,0.38);
+  }
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin: 16px 0 18px; }
+  .res-box { background: #f1f5f9; border-radius: 14px; padding: 10px 6px; }
+  .res-box .k { font-size: 12px; color: #475569; font-weight: 700; }
+  .res-box .v { font-size: 19px; font-weight: 900; color: #0c4a6e; margin-top: 3px; font-variant-numeric: tabular-nums; }
+
+  /* 进化胶囊与 Buff 倒计时栏 */
+  .evo-box {
+    margin-top: 4px; width: 204px;
+    background: rgba(12, 42, 70, 0.42); backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.38); border-radius: 12px; padding: 6px 10px 7px;
+  }
+  .evo-head {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; font-weight: 900; color: #fef08a; margin-bottom: 4px; white-space: nowrap;
+  }
+  .evo-bar { height: 6px; border-radius: 99px; background: rgba(255,255,255,0.22); overflow: hidden; }
+  .evo-fill {
+    height: 100%; width: 0%; border-radius: 99px;
+    background: linear-gradient(90deg, #38bdf8, #facc15, #f97316);
+    box-shadow: 0 0 8px rgba(250,204,21,0.75);
+    transition: width 120ms ease;
+  }
+  #buff-bar {
+    position: fixed; bottom: 64px; left: 50%; transform: translateX(-50%);
+    z-index: 12; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; pointer-events: none;
+  }
+  .buff-pill {
+    background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(8px);
+    border: 1.5px solid rgba(255,255,255,0.7); border-radius: 999px;
+    padding: 5px 12px; font-size: 12px; font-weight: 900; color: #fff;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.28); white-space: nowrap;
+  }
+
+  @media (max-width: 640px) {
+    .hud-center { display: none; }
+    .touch-hint { font-size: 11px; padding: 5px 10px; }
+    .hud { top: 10px; left: 12px; right: 12px; }
+    .speed-num { font-size: 28px; }
+    .evo-box { width: 170px; }
+    .bt-box { width: 148px; }
+    .glass-btn { padding: 5px 9px; font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+<div id="backdrop-layer"></div>
+<div id="canvas-wrap"></div>
+<div id="sun-glow"></div>
+<div id="fx-speedlines"></div>
+<div id="fx-vignette"></div>
+<div id="toast-layer"></div>
+<div id="combo-badge">COMBO ×2</div>
+
+<!-- 极简电影 HUD -->
+<div class="hud hidden" id="hud">
+  <div class="hud-left">
+    <div class="speed-line">
+      <div><span class="speed-num" id="speed-val">54</span><span class="speed-unit">km/h</span></div>
+      <div class="score-val" id="score-val">0</div>
+    </div>
+    <div class="hearts" id="hearts">
+      <div class="life-tag" id="life-tag">💀 一命硬核 · 碰即翻车</div>
+    </div>
+    <div class="evo-box">
+      <div class="evo-head"><span id="evo-name">Lv.1 见习滑手</span><span id="coin-val">🪙 0/25</span></div>
+      <div class="evo-bar"><div class="evo-fill" id="evo-fill"></div></div>
+    </div>
+  </div>
+
+  <div class="hud-center">
+    <div class="progress-head">
+      <span class="zone-pill" id="zone-name">① 風鈴坂 昭和商店街</span>
+      <span id="dist-left">距海风码头 2200m</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    <div class="mission-bar" id="mission-bar">🎯 悬赏：收集 15 枚金币 (0/15) → 奖护盾</div>
+  </div>
+
+  <div class="hud-right">
+    <div class="btn-row">
+      <button class="glass-btn" id="btn-theme">☀️ 晴夏</button>
+      <button class="glass-btn" id="btn-mute">🔊 音效</button>
+      <button class="glass-btn" id="btn-restart">↺ 重开</button>
+    </div>
+    <div class="bt-box">
+      <div class="bt-label"><span>⚡ 子弹时间 [Shift]</span><span id="bt-pct">100%</span></div>
+      <div class="bt-bar"><div class="bt-fill" id="bt-fill"></div></div>
+    </div>
+  </div>
+</div>
+
+<div id="buff-bar"></div>
+<div class="touch-bar" id="touch-bar" style="display:none;">
+  <div class="touch-hint" id="touch-hint-text">A/D 切道 · 空格 跳车顶/踩铁杆 · S 下蹲 · F 破障冲刺 · Shift 子弹时间</div>
+  <div class="action-btns">
+    <button id="dash-btn">💨 冲刺撞飞 [F]</button>
+    <button id="bt-hold-btn">⚡ 子弹时间</button>
+  </div>
+</div>
+
+<!-- 电影海报式开场悬浮层（直接看全景活场景） -->
+<div class="title-screen" id="start-overlay">
+  <div class="hero-top">
+    <div class="hero-kicker" id="best-record-badge">KAMAKURA POP-UP BOOK · THREE.JS</div>
+    <div class="hero-title">海 風 坂</div>
+    <div class="hero-sub">穿过绣球花与昭和老店，踩着滑板一路俯冲进相模湾的夏风里</div>
+  </div>
+  <div class="hero-bottom">
+    <div class="cta-row">
+      <button class="cta-btn" id="btn-start">出发冲向海风码头 [Space]</button>
+      <button class="chip active" data-mode="summer">☀️ 晴夏</button>
+      <button class="chip" data-mode="sunset">🌅 橘子海</button>
+    </div>
+    <div class="key-strip">
+      <span>💀 一命硬核</span>
+      <span>🎢 跳上铁杆喷火花滑行</span>
+      <span>💨 F / 按钮 破障冲刺</span>
+      <span>🌊 3 大动态海滨路段</span>
+    </div>
+  </div>
+</div>
+
+<!-- 结算弹窗 -->
+<div class="overlay hidden" id="end-overlay">
+  <div class="end-card">
+    <div style="font-size:13px;font-weight:800;color:#0284c7;" id="end-tag">⚓ 海风码头 冲线成功！</div>
+    <div class="grade-stamp" id="end-grade">S</div>
+    <div style="font-size:24px;font-weight:900;color:#0c4a6e;" id="end-title">夏日海风神迹！</div>
+    <div style="font-size:14px;color:#475569;margin-top:6px;" id="end-sub">你迎着太平洋夏风冲过了海风码头！</div>
+    <div class="result-grid">
+      <div class="res-box"><div class="k">总得分</div><div class="v" id="res-score">0</div></div>
+      <div class="res-box"><div class="k">用时</div><div class="v" id="res-time">0.0s</div></div>
+      <div class="res-box"><div class="k">踩车顶 / 连击</div><div class="v" id="res-combo">0 / ×1</div></div>
+    </div>
+    <button class="cta-btn" style="width:100%;" id="btn-again">再来一趟海风坂！ [Space]</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from './vendor/three.module.js';
+
+// ============================================================
+// 1. 纯 Web Audio 宫崎骏夏日 City-Pop 律动 BGM + 五声音阶风铃音效
+// ============================================================
+class SoundFX {
+  constructor() {
+    this.ctx = null; this.muted = false;
+    this.rollGain = null; this.rollFilter = null;
+    this.bgmMaster = null; this.bgmFilter = null;
+    this.bgmTimer = null; this.bgmStep = 0; this.bgmPlaying = false;
+    this.coinStreak = 0; this.lastCoinAt = 0;
+  }
+  init() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    this.ctx = new AC();
+
+    // 滑板滚沥青 + 海风底噪
+    const len = this.ctx.sampleRate * 2;
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * 0.30;
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf; src.loop = true;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass'; filter.frequency.value = 300; filter.Q.value = 1.5;
+    const gain = this.ctx.createGain(); gain.gain.value = 0;
+    src.connect(filter).connect(gain).connect(this.ctx.destination);
+    src.start();
+    this.rollFilter = filter; this.rollGain = gain;
+
+    // 夏日 City-Pop BGM 总线（支持子弹时间低通水下滤波！）
+    this.bgmFilter = this.ctx.createBiquadFilter();
+    this.bgmFilter.type = 'lowpass';
+    this.bgmFilter.frequency.value = 4200;
+    this.bgmMaster = this.ctx.createGain();
+    this.bgmMaster.gain.value = 0.0;
+    this.bgmFilter.connect(this.bgmMaster).connect(this.ctx.destination);
+    this.startBgmLoop();
+  }
+  startBgmLoop() {
+    if (this.bgmTimer) return;
+    // 经典久石让/夏日海边 Fmaj7 -> Em7 -> Dm7 -> Cmaj7 和弦走向（124 BPM 八分音符步进）
+    const chords = [
+      { bass: 174.61, notes: [349.23, 440.00, 523.25, 659.25] }, // Fmaj7
+      { bass: 164.81, notes: [329.63, 392.00, 493.88, 587.33] }, // Em7
+      { bass: 146.83, notes: [293.66, 349.23, 440.00, 523.25] }, // Dm7
+      { bass: 130.81, notes: [261.63, 329.63, 392.00, 493.88] }, // Cmaj7
+    ];
+    const leadPattern = [5, -1, 3, 2, 0, -1, 2, 3, 5, -1, 6, 5, 3, -1, 2, 0];
+    const penta = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66];
+
+    this.bgmTimer = setInterval(() => {
+      if (!this.ctx || this.muted || !this.bgmPlaying) return;
+      const now = this.ctx.currentTime;
+      const step = this.bgmStep % 32;
+      const chord = chords[Math.floor(step / 8)];
+      const beatInBar = step % 8;
+
+      // 轻柔弹跳电钢和弦（每小节 0, 3, 6 拍切分律动！）
+      if (beatInBar === 0 || beatInBar === 3 || beatInBar === 6) {
+        chord.notes.forEach((f, idx) => {
+          const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(f, now);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(0.032, now + 0.018);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+          o.connect(g).connect(this.bgmFilter);
+          o.start(now + idx * 0.008); o.stop(now + 0.38);
+        });
+      }
+      // 温暖弹拨 Bass
+      if (beatInBar === 0 || beatInBar === 2 || beatInBar === 4 || beatInBar === 7) {
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(chord.bass * (beatInBar === 7 ? 1.122 : 1), now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.095, now + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+        o.connect(g).connect(this.bgmFilter);
+        o.start(now); o.stop(now + 0.25);
+      }
+      // 轻快底鼓 + 沙锤律动
+      if (beatInBar === 0 || beatInBar === 4) {
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(125, now);
+        o.frequency.exponentialRampToValueAtTime(44, now + 0.09);
+        g.gain.setValueAtTime(0.11, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+        o.connect(g).connect(this.bgmFilter);
+        o.start(now); o.stop(now + 0.12);
+      }
+      // 阳光海风主旋律（高音清脆铃音）
+      const lp = leadPattern[step % 16];
+      if (lp >= 0) {
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(penta[lp], now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.036, now + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+        o.connect(g).connect(this.bgmFilter);
+        o.start(now); o.stop(now + 0.28);
+      }
+      this.bgmStep++;
+    }, 240);
+  }
+  updateRoll(ratio, grounded, bt, playing = false, golden = false) {
+    if (!this.ctx || !this.rollGain) return;
+    this.bgmPlaying = playing && !this.muted;
+    const g = (this.muted || !grounded || !playing) ? 0 : Math.min(0.068, 0.014 + ratio * 0.045);
+    this.rollGain.gain.setTargetAtTime(g, this.ctx.currentTime, 0.06);
+    this.rollFilter.frequency.setTargetAtTime(bt ? 140 : 220 + ratio * 460, this.ctx.currentTime, 0.06);
+    if (this.bgmMaster && this.bgmFilter) {
+      this.bgmMaster.gain.setTargetAtTime(this.bgmPlaying ? (golden ? 0.92 : 0.72) : 0.0, this.ctx.currentTime, 0.12);
+      this.bgmFilter.frequency.setTargetAtTime(bt ? 420 : (golden ? 6500 : 3800), this.ctx.currentTime, 0.08);
+    }
+  }
+  tone(freq, dur, type = 'sine', vol = 0.13, slideTo = null, delay = 0) {
+    if (this.muted || !this.ctx) return;
+    const now = this.ctx.currentTime + delay;
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, now);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(40, slideTo), now + dur);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(vol, now + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    o.connect(g).connect(this.ctx.destination);
+    o.start(now); o.stop(now + dur + 0.03);
+  }
+  jump() { this.tone(260, 0.16, 'triangle', 0.13, 560); }
+  lane() { this.tone(360, 0.06, 'sine', 0.05, 450); }
+  duck() { this.tone(250, 0.12, 'triangle', 0.08, 130); }
+  roofBounce(c) {
+    const f = 523.25 * Math.pow(1.06, Math.min(c, 10));
+    this.tone(f, 0.22, 'triangle', 0.15, f * 1.4);
+    this.tone(f * 1.5, 0.28, 'sine', 0.1, f * 2, 0.05);
+  }
+  // 吃金币按五声音阶逐枚升调，连吃成串像弹出一首宫崎骏风铃曲！
+  coin() {
+    const nowMs = performance.now();
+    if (nowMs - this.lastCoinAt < 650) this.coinStreak = Math.min(7, this.coinStreak + 1);
+    else this.coinStreak = 0;
+    this.lastCoinAt = nowMs;
+    const scale = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
+    const f = scale[this.coinStreak];
+    this.tone(f, 0.14, 'sine', 0.095, f * 1.25);
+    this.tone(f * 2, 0.12, 'triangle', 0.04, null, 0.03);
+  }
+  boost() { this.tone(340, 0.34, 'sawtooth', 0.06, 920); this.tone(680, 0.3, 'sine', 0.1, 1360, 0.04); }
+  nearMiss() { this.tone(760, 0.16, 'sine', 0.07, 300); this.tone(1046, 0.14, 'triangle', 0.06, 1318, 0.04); }
+  hit() { this.tone(145, 0.26, 'sawtooth', 0.16, 46); this.tone(92, 0.3, 'square', 0.1, 38); }
+  crossingBell() {
+    for (let i = 0; i < 4; i++) {
+      this.tone(1174, 0.16, 'sine', 0.09, null, i * 0.34);
+      this.tone(1480, 0.14, 'triangle', 0.05, null, i * 0.34 + 0.02);
+    }
+  }
+  win() { [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((n, i) => this.tone(n, 0.45, 'triangle', 0.13, null, i * 0.09)); }
+}
+const sfx = new SoundFX();
+
+// ============================================================
+// 2. 加载宫崎骏手绘资产 + 高精程序化沥青/特效纹理
+// ============================================================
+const loader = new THREE.TextureLoader();
+function loadSpriteTex(url) {
+  const t = loader.load(url);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.anisotropy = 8;
+  return t;
+}
+
+const TEX = {
+  shop1: loadSpriteTex('./assets/shop_1.webp'),
+  shop2: loadSpriteTex('./assets/shop_2.webp'),
+  tree: loadSpriteTex('./assets/tree.webp'),
+  hydrangea: loadSpriteTex('./assets/hydrangea.webp'),
+  kcar: loadSpriteTex('./assets/car_kcar.webp'),
+  bus: loadSpriteTex('./assets/car_bus.webp'),
+  enoden: loadSpriteTex('./assets/enoden.webp'),
+};
+
+function makeCanvasTex(w, h, fn, rx = 1, ry = 1) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  fn(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  if (rx > 1 || ry > 1) { t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); }
+  t.anisotropy = 8;
+  return t;
+}
+
+// 2.1 日式镰仓海边暖阳柏油路贴图（水彩手绘质感 + 斑驳树荫 + 柔和做旧标线）
+const roadTex = makeCanvasTex(1024, 1024, (ctx, w, h) => {
+  const g = ctx.createLinearGradient(0, 0, w, 0);
+  g.addColorStop(0, '#6a747d');
+  g.addColorStop(0.12, '#5c6670');
+  g.addColorStop(0.5, '#646e77');
+  g.addColorStop(0.88, '#5c6670');
+  g.addColorStop(1, '#6a747d');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+
+  // 细腻水彩笔触和沥青颗粒
+  for (let i = 0; i < 6500; i++) {
+    const x = Math.random() * w, y = Math.random() * h;
+    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,250,235,0.055)' : 'rgba(28,38,50,0.065)';
+    ctx.fillRect(x, y, 2 + Math.random() * 4, 2 + Math.random() * 5);
+  }
+  // 两侧温暖米色日式海边步行道石砖
+  ctx.fillStyle = '#ddd0ba';
+  ctx.fillRect(0, 0, 72, h);
+  ctx.fillRect(w - 72, 0, 72, h);
+  ctx.fillStyle = '#bfb097';
+  for (let y = 0; y < h; y += 64) {
+    ctx.fillRect(0, y, 72, 4);
+    ctx.fillRect(w - 72, y, 72, 4);
+  }
+  // 路缘石高光与阴影
+  ctx.fillStyle = '#f3ece0';
+  ctx.fillRect(72, 0, 12, h);
+  ctx.fillRect(w - 84, 0, 12, h);
+  ctx.fillStyle = 'rgba(20,30,42,0.28)';
+  ctx.fillRect(84, 0, 10, h);
+  ctx.fillRect(w - 94, 0, 10, h);
+
+  // 白边实线（微斑驳手绘感）
+  ctx.fillStyle = 'rgba(255, 253, 245, 0.88)';
+  ctx.fillRect(102, 0, 16, h);
+  ctx.fillRect(w - 118, 0, 16, h);
+
+  // 三车道分隔虚线（暖白柔和虚线）
+  ctx.fillStyle = 'rgba(255, 248, 224, 0.86)';
+  const l1 = Math.round(w * 0.365), l2 = Math.round(w * 0.635);
+  for (let y = 30; y < h; y += 256) {
+    ctx.fillRect(l1 - 8, y, 16, 122);
+    ctx.fillRect(l2 - 8, y, 16, 122);
+  }
+
+  // 夏日斜照树荫光斑（打在路面超有灵气！）
+  ctx.fillStyle = 'rgba(22, 48, 68, 0.14)';
+  [[160, 220, 145, 48, -0.22], [860, 680, 155, 52, 0.2], [180, 820, 120, 40, -0.18]].forEach(([x, y, rx, ry, rot]) => {
+    ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); ctx.fill();
+  });
+}, 1, 14);
+
+// 2.2 柔和落地接触阴影贴图
+const shadowTex = makeCanvasTex(128, 128, (ctx, w, h) => {
+  const g = ctx.createRadialGradient(w/2, h/2, 8, w/2, h/2, w/2);
+  g.addColorStop(0, 'rgba(15, 28, 46, 0.56)');
+  g.addColorStop(0.55, 'rgba(15, 28, 46, 0.24)');
+  g.addColorStop(1, 'rgba(15, 28, 46, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+});
+
+// 2.3 手绘精致日式玻璃风铃 + 暖金星辉
+const chimeTex = makeCanvasTex(192, 192, (ctx, w, h) => {
+  const g = ctx.createRadialGradient(96, 86, 6, 96, 86, 80);
+  g.addColorStop(0, 'rgba(255, 253, 232, 0.96)');
+  g.addColorStop(0.42, 'rgba(253, 224, 71, 0.65)');
+  g.addColorStop(0.76, 'rgba(56, 189, 248, 0.18)');
+  g.addColorStop(1, 'rgba(56, 189, 248, 0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  // 晶莹玻璃风铃球体
+  const dome = ctx.createRadialGradient(84, 68, 4, 96, 82, 34);
+  dome.addColorStop(0, '#ffffff');
+  dome.addColorStop(0.35, '#bae6fd');
+  dome.addColorStop(1, '#0284c7');
+  ctx.fillStyle = dome;
+  ctx.beginPath(); ctx.arc(96, 82, 30, Math.PI * 0.92, Math.PI * 2.08);
+  ctx.quadraticCurveTo(128, 102, 122, 106);
+  ctx.lineTo(70, 106);
+  ctx.quadraticCurveTo(64, 102, 66, 84);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.stroke();
+  // 细绳 + 精致红白短册纸签
+  ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(96, 104); ctx.lineTo(96, 120); ctx.stroke();
+  ctx.fillStyle = '#fb7185';
+  ctx.beginPath(); ctx.roundRect(89, 118, 14, 38, 3); ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+});
+
+// 2.4 海风加速光带贴图（发光青白流动箭头）
+const boostTex = makeCanvasTex(256, 512, (ctx, w, h) => {
+  ctx.clearRect(0, 0, w, h);
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, 'rgba(56, 189, 248, 0.05)');
+  g.addColorStop(0.5, 'rgba(56, 189, 248, 0.45)');
+  g.addColorStop(1, 'rgba(56, 189, 248, 0.05)');
+  ctx.fillStyle = g; ctx.fillRect(28, 0, w - 56, h);
+  ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 14; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (let y = 110; y < h; y += 130) {
+    ctx.beginPath(); ctx.moveTo(64, y + 48); ctx.lineTo(128, y); ctx.lineTo(192, y + 48); ctx.stroke();
+  }
+});
+
+// 2.5 限高祭典灯笼横幅（更有镰仓夏日祭典味道！）
+const gateTex = makeCanvasTex(512, 128, (ctx, w, h) => {
+  ctx.clearRect(0, 0, w, h);
+  // 暖木横梁 + 红白斜纹警示缘
+  ctx.fillStyle = '#fffbeb';
+  ctx.fillRect(0, 14, w, 66);
+  ctx.fillStyle = '#e11d48';
+  for (let x = -64; x < w + 64; x += 56) {
+    ctx.beginPath(); ctx.moveTo(x, 14); ctx.lineTo(x + 26, 14); ctx.lineTo(x + 4, 80); ctx.lineTo(x - 22, 80); ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
+  ctx.beginPath(); ctx.roundRect(138, 22, 236, 50, 12); ctx.fill();
+  ctx.fillStyle = '#fef08a';
+  ctx.font = '900 28px "Microsoft YaHei", sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('↓ 下蹲钻过 ↓', w / 2, 48);
+  // 底部挂着一排夏日红白小灯笼
+  for (let x = 36; x < w; x += 64) {
+    ctx.fillStyle = (x / 64) % 2 === 0 ? '#fb7185' : '#fef3c7';
+    ctx.beginPath(); ctx.ellipse(x, 102, 15, 19, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = 2.5; ctx.stroke();
+  }
+});
+
+// 2.6 终点「海风码头」日式木牌坊招牌
+const finishTex = makeCanvasTex(640, 170, (ctx, w, h) => {
+  ctx.fillStyle = '#fffbeb';
+  ctx.beginPath(); ctx.roundRect(10, 10, w - 20, h - 20, 16); ctx.fill();
+  ctx.strokeStyle = '#0369a1'; ctx.lineWidth = 10; ctx.stroke();
+  ctx.fillStyle = '#0c4a6e';
+  ctx.font = '900 58px "Microsoft YaHei", sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('⚓ 海 風 碼 頭 · FINISH', w / 2, h / 2 + 3);
+});
+
+// ============================================================
+// 3. Three.js 透明底渲染器 + 真正「向大海俯冲的陡坡」世界架构
+// ============================================================
+const wrap = document.getElementById('canvas-wrap');
+const backdropEl = document.getElementById('backdrop-layer');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.06;
+wrap.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+// 轻柔海雾：只在极远处微微柔化，保留全景蓝海与大入道云
+scene.fog = new THREE.FogExp2(0x9bdaf5, 0.0046);
+
+const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.2, 320);
+
+// 温暖宫崎骏夏日漫射光 + 柔光主太阳
+const hemiLight = new THREE.HemisphereLight(0xdff4ff, 0x7c8f6e, 1.35);
+scene.add(hemiLight);
+const sunLight = new THREE.DirectionalLight(0xfff5dc, 1.35);
+sunLight.position.set(18, 32, 16);
+scene.add(sunLight);
+
+// 关键视觉魔术：右手坐标系绕 X 正旋转 (+0.072 rad ≈ 4.1°)，
+// 让 -Z 远端自然向下俯冲沉向太平洋海平面，打造镰仓高校前同款「海在坡底」封神构图！
+const slopeWorld = new THREE.Group();
+slopeWorld.rotation.x = 0.072;
+scene.add(slopeWorld);
+
+const ROAD_W = 11.2;
+const ROAD_LEN = 116;
+const LANES = [-3.15, 0, 3.15];
+const GOAL_DIST = 2200; // 拉长到 2,200 米，从慢到快完整享受 60 秒冲坡！
+
+// 实体不透明暖阳手绘柏油坡道（绝不混用 repeat+alphaMap 导致穿透！）
+const roadMat = new THREE.MeshLambertMaterial({ map: roadTex });
+const roadMesh = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_W, ROAD_LEN), roadMat);
+roadMesh.rotation.x = -Math.PI / 2;
+roadMesh.position.set(0, 0, -ROAD_LEN / 2 + 16);
+slopeWorld.add(roadMesh);
+
+// 两侧镰仓海滨人行道 + 草坪斜坡 + 日式白色防撞护栏
+const vergeTex = makeCanvasTex(256, 256, (ctx, w, h) => {
+  const g = ctx.createLinearGradient(0, 0, w, 0);
+  g.addColorStop(0, '#4f8f53');
+  g.addColorStop(0.6, '#65a863');
+  g.addColorStop(1, '#7ab872');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  for (let i = 0; i < 1600; i++) {
+    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,248,210,0.08)' : 'rgba(22,68,36,0.09)';
+    ctx.fillRect(Math.random() * w, Math.random() * h, 4, 6);
+  }
+}, 2, 14);
+const grassVergeMatL = new THREE.MeshLambertMaterial({ map: vergeTex, transparent: true, opacity: 1 });
+const grassVergeMatR = new THREE.MeshLambertMaterial({ map: vergeTex, transparent: true, opacity: 1 });
+const railMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
+const railPostMat = new THREE.MeshLambertMaterial({ color: 0xcbd5e1 });
+[-1, 1].forEach(side => {
+  const verge = new THREE.Mesh(new THREE.PlaneGeometry(26, ROAD_LEN), side < 0 ? grassVergeMatL : grassVergeMatR);
+  verge.rotation.x = -Math.PI / 2;
+  verge.position.set(side * (ROAD_W / 2 + 13), -0.05, -ROAD_LEN / 2 + 16);
+  slopeWorld.add(verge);
+
+  const railTop = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, ROAD_LEN), railMat);
+  railTop.position.set(side * (ROAD_W / 2 + 0.18), 0.66, -ROAD_LEN / 2 + 16);
+  const railMid = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, ROAD_LEN), railPostMat);
+  railMid.position.set(side * (ROAD_W / 2 + 0.18), 0.36, -ROAD_LEN / 2 + 16);
+  slopeWorld.add(railTop, railMid);
+});
+
+// ============================================================
+// 4. 三大动态切换海滨路段 + 活体动效（振翅海鸥 / 旋转风车 / 椰林 / 祭典灯笼 / 烟花）
+// ============================================================
+const sceneryPool = [];
+const SCENERY_SPAN = 116;
+const poleMat = new THREE.MeshLambertMaterial({ color: 0x5a4638 });
+const wireMat = new THREE.LineBasicMaterial({ color: 0x243447, transparent: true, opacity: 0.46 });
+const spinningWindmills = [];
+const swayingPalms = [];
+const swayingLanterns = [];
+
+function makeWireArch(yH) {
+  const pts = [];
+  for (let i = 0; i <= 14; i++) {
+    const t = i / 14;
+    const x = -7.2 + t * 14.4;
+    const sag = Math.sin(t * Math.PI) * -0.95;
+    pts.push(new THREE.Vector3(x, yH + sag, 0));
+  }
+  return new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), wireMat);
+}
+
+// 3D 随风摇曳海滨椰子树
+function create3DPalmTree() {
+  const g = new THREE.Group();
+  const trunkMat = new THREE.MeshLambertMaterial({ color: 0x8b6243 });
+  const leafMat = new THREE.MeshLambertMaterial({ color: 0x2da44e, side: THREE.DoubleSide });
+  for (let s = 0; s < 5; s++) {
+    const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.22 - s * 0.025, 0.26 - s * 0.025, 1.35, 7), trunkMat);
+    seg.position.set(Math.sin(s * 0.26) * 0.35, 0.65 + s * 1.25, 0);
+    seg.rotation.z = -0.08 * s;
+    g.add(seg);
+  }
+  const crown = new THREE.Group();
+  crown.position.set(0.45, 6.7, 0);
+  for (let k = 0; k < 7; k++) {
+    const ang = (k / 7) * Math.PI * 2;
+    const frond = new THREE.Mesh(new THREE.ConeGeometry(0.55, 3.2, 4), leafMat);
+    frond.scale.set(1, 1, 0.25);
+    frond.rotation.z = Math.PI * 0.62;
+    const holder = new THREE.Group();
+    holder.rotation.y = ang;
+    frond.position.set(1.4, -0.35, 0);
+    holder.add(frond);
+    crown.add(holder);
+  }
+  g.add(crown);
+  swayingPalms.push(crown);
+  return g;
+}
+
+// 3D 海风狂转彩色风车塔（肉眼可见不停转动！）
+function create3DWindmill() {
+  const g = new THREE.Group();
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.16, 5.2, 8), new THREE.MeshLambertMaterial({ color: 0xf8fafc }));
+  mast.position.y = 2.6;
+  g.add(mast);
+  const hub = new THREE.Group();
+  hub.position.set(0, 5.0, 0.18);
+  const colors = [0xf43f5e, 0x38bdf8, 0xfacc15, 0x34d399];
+  for (let k = 0; k < 4; k++) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.55, 0.06), new THREE.MeshBasicMaterial({ color: colors[k] }));
+    b.position.set(Math.cos(k * Math.PI / 2) * 0.78, Math.sin(k * Math.PI / 2) * 0.78, 0);
+    b.rotation.z = k * Math.PI / 2 + Math.PI / 2;
+    hub.add(b);
+  }
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfffbeb }));
+  hub.add(cap);
+  g.add(hub);
+  spinningWindmills.push(hub);
+  return g;
+}
+
+// 3D 发光夏日祭典灯笼拱门（第 3 段橘子海黄昏自动升起！）
+function createFestivalArch() {
+  const g = new THREE.Group();
+  const postMat = new THREE.MeshLambertMaterial({ color: 0x991b1b });
+  [-1, 1].forEach(side => {
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 7.2, 8), postMat);
+    p.position.set(side * 6.4, 3.6, 0);
+    g.add(p);
+  });
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(13.2, 0.22, 0.22), postMat);
+  beam.position.y = 6.9;
+  g.add(beam);
+  for (let x = -5.0; x <= 5.0; x += 2.0) {
+    const lantern = new THREE.Group();
+    lantern.position.set(x, 6.75, 0);
+    const bulb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.42, 10, 8),
+      new THREE.MeshBasicMaterial({ color: Math.abs(x) % 4 === 0 ? 0xfef08a : 0xfb7185 })
+    );
+    bulb.scale.set(0.88, 1.18, 0.88);
+    bulb.position.y = -0.58;
+    const capT = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.12, 8), new THREE.MeshBasicMaterial({ color: 0x1e293b }));
+    capT.position.y = -0.14;
+    lantern.add(bulb, capT);
+    g.add(lantern);
+    swayingLanterns.push({ mesh: lantern, phase: x * 0.7 });
+  }
+  return g;
+}
+
+for (let i = 0; i < 18; i++) {
+  const z = -i * (SCENERY_SPAN / 18) + 12;
+  const rowGrp = new THREE.Group();
+  rowGrp.position.z = z;
+
+  // --- Zone 1：昭和商店街（木屋 + 绣球花 + 树 + 偶发旋转风车） ---
+  const z1Grp = new THREE.Group();
+  [-1, 1].forEach((side, sIdx) => {
+    const kind = (i + sIdx) % 3;
+    if (kind === 0) {
+      const isShop1 = (i + sIdx) % 2 === 0;
+      const tex = isShop1 ? TEX.shop1 : TEX.shop2;
+      const w = isShop1 ? 9.8 : 10.6;
+      const h = isShop1 ? 9.2 : 8.0;
+      const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.18, side: THREE.DoubleSide });
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+      if (side < 0) m.scale.x = -1;
+      m.position.set(side * (ROAD_W / 2 + 5.1), h / 2 - 0.18, 0);
+      m.rotation.y = side * -0.16;
+      z1Grp.add(m);
+    } else if (kind === 1) {
+      const mat = new THREE.MeshBasicMaterial({ map: TEX.tree, transparent: true, alphaTest: 0.18, side: THREE.DoubleSide });
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 8.6), mat);
+      if (side < 0) m.scale.x = -1;
+      m.position.set(side * (ROAD_W / 2 + 4.4), 4.15, 0);
+      m.rotation.y = side * -0.08;
+      z1Grp.add(m);
+    } else {
+      const mat = new THREE.MeshBasicMaterial({ map: TEX.hydrangea, transparent: true, alphaTest: 0.18, side: THREE.DoubleSide });
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 3.45), mat);
+      if (side < 0) m.scale.x = -1;
+      m.position.set(side * (ROAD_W / 2 + 3.0), 1.65, 0);
+      z1Grp.add(m);
+    }
+  });
+  if (i % 3 === 0) {
+    [-1, 1].forEach(side => {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 9.6, 6), poleMat);
+      pole.position.set(side * 6.9, 4.8, 0);
+      const cross = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.1, 0.1), poleMat);
+      cross.position.set(side * 6.9, 8.8, 0);
+      z1Grp.add(pole, cross);
+    });
+    z1Grp.add(makeWireArch(8.9), makeWireArch(8.35));
+  }
+  if (i % 4 === 2) {
+    const wm = create3DWindmill();
+    wm.position.set(ROAD_W / 2 + 2.0, 0, 0);
+    z1Grp.add(wm);
+  }
+  rowGrp.add(z1Grp);
+
+  // --- Zone 2：开阔碧海椰林海岸线（右侧直面太平洋，左侧椰树+风车！） ---
+  const z2Grp = new THREE.Group();
+  z2Grp.visible = false;
+  const palmL = create3DPalmTree();
+  palmL.position.set(-(ROAD_W / 2 + 3.4 + (i % 2) * 1.4), 0, 0);
+  z2Grp.add(palmL);
+  if (i % 2 === 0) {
+    const wm = create3DWindmill();
+    wm.position.set(ROAD_W / 2 + 1.8, 0, 0);
+    z2Grp.add(wm);
+  } else {
+    const palmR = create3DPalmTree();
+    palmR.position.set(ROAD_W / 2 + 4.8, 0, 0);
+    palmR.scale.setScalar(0.85);
+    z2Grp.add(palmR);
+  }
+  rowGrp.add(z2Grp);
+
+  // --- Zone 3：橘子海黄昏祭典灯笼隧道（满屏发光红黄灯笼拱门 + 冲浪屋！） ---
+  const z3Grp = new THREE.Group();
+  z3Grp.visible = false;
+  if (i % 2 === 0) z3Grp.add(createFestivalArch());
+  [-1, 1].forEach(side => {
+    const mat = new THREE.MeshBasicMaterial({ map: i % 2 === 0 ? TEX.shop1 : TEX.hydrangea, transparent: true, alphaTest: 0.18, side: THREE.DoubleSide });
+    const isS = i % 2 === 0;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(isS ? 9.2 : 6.0, isS ? 8.6 : 3.4), mat);
+    if (side < 0) m.scale.x = -1;
+    m.position.set(side * (ROAD_W / 2 + (isS ? 5.2 : 3.0)), isS ? 4.2 : 1.65, 0);
+    z3Grp.add(m);
+  });
+  rowGrp.add(z3Grp);
+
+  rowGrp.userData = { z1: z1Grp, z2: z2Grp, z3: z3Grp };
+  slopeWorld.add(rowGrp);
+  sceneryPool.push(rowGrp);
+}
+
+// 空中实时振翅飞翔的 3D 海鸥群（让天空彻底活起来！）
+const seagulls = [];
+const gullMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+for (let i = 0; i < 8; i++) {
+  const g = new THREE.Group();
+  const wL = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.28), gullMat);
+  wL.position.x = -0.45;
+  const wR = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.28), gullMat);
+  wR.position.x = 0.45;
+  const pL = new THREE.Group(); pL.add(wL);
+  const pR = new THREE.Group(); pR.add(wR);
+  g.add(pL, pR);
+  g.position.set(-28 + i * 8, 9 + Math.random() * 8, -22 - Math.random() * 65);
+  slopeWorld.add(g);
+  seagulls.push({ mesh: g, pL, pR, vx: 3.5 + Math.random() * 3.5, phase: Math.random() * 6.28 });
+}
+
+// 夏日花火大会高空烟花粒子系统（第 3 段自动在天际绽放！）
+const fireworks = [];
+function spawnFireworkBurst() {
+  const cx = (Math.random() - 0.5) * 44;
+  const cy = 14 + Math.random() * 11;
+  const cz = -78 - Math.random() * 22;
+  const cols = [0xfef08a, 0xfb7185, 0x38bdf8, 0xc084fc, 0x4ade80];
+  const col = cols[Math.floor(Math.random() * cols.length)];
+  const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 1 });
+  for (let i = 0; i < 20; i++) {
+    const a1 = Math.random() * Math.PI * 2;
+    const a2 = (Math.random() - 0.5) * Math.PI;
+    const spd = 6 + Math.random() * 8;
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.24, 6, 6), mat.clone());
+    m.position.set(cx, cy, cz);
+    slopeWorld.add(m);
+    fireworks.push({
+      mesh: m,
+      vx: Math.cos(a1) * Math.cos(a2) * spd,
+      vy: Math.sin(a2) * spd + 2,
+      vz: Math.sin(a1) * Math.cos(a2) * spd,
+      life: 1.1 + Math.random() * 0.4, maxLife: 1.5
+    });
+  }
+}
+
+// 终点「海风码头」牌坊
+const finishGroup = new THREE.Group();
+const pMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
+const pL = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 8.0, 10), pMat);
+pL.position.set(-ROAD_W / 2 - 0.5, 4.0, 0);
+const pR = pL.clone(); pR.position.x = ROAD_W / 2 + 0.5;
+const fBanner = new THREE.Mesh(
+  new THREE.PlaneGeometry(ROAD_W + 2.4, 2.8),
+  new THREE.MeshBasicMaterial({ map: finishTex, transparent: true, side: THREE.DoubleSide })
+);
+fBanner.position.set(0, 6.8, 0);
+const fLine = new THREE.Mesh(
+  new THREE.PlaneGeometry(ROAD_W, 2.0),
+  new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.85 })
+);
+fLine.rotation.x = -Math.PI / 2; fLine.position.y = 0.03;
+finishGroup.add(pL, pR, fBanner, fLine);
+finishGroup.visible = false;
+slopeWorld.add(finishGroup);
+
+// 江之电手绘高清双节电车横穿彩蛋！
+const enodenMesh = new THREE.Mesh(
+  new THREE.PlaneGeometry(24.0, 5.6),
+  new THREE.MeshBasicMaterial({ map: TEX.enoden, transparent: true, alphaTest: 0.16, side: THREE.DoubleSide })
+);
+enodenMesh.position.y = 2.75;
+enodenMesh.visible = false;
+slopeWorld.add(enodenMesh);
+
+// ============================================================
+// 5. 真 3D 宫崎骏赛璐璐描边全关节滑板少年 + 物理飘动围巾 + 3D 滑板
+// ============================================================
+// 3 阶硬切赛璐璐渐变贴图（消灭塑料高光，完美融入吉卜力手绘场景）
+const toonGradData = new Uint8Array([152, 212, 255]);
+const toonGradTex = new THREE.DataTexture(toonGradData, 3, 1, THREE.RedFormat);
+toonGradTex.minFilter = THREE.NearestFilter;
+toonGradTex.magFilter = THREE.NearestFilter;
+toonGradTex.needsUpdate = true;
+
+function toonMat(hex) {
+  return new THREE.MeshToonMaterial({ color: hex, gradientMap: toonGradTex });
+}
+const inkOutlineMat = new THREE.MeshBasicMaterial({ color: 0x2c1d18, side: THREE.BackSide });
+
+function makeCelMesh(geo, mat, outlineScale = 1.065) {
+  const mesh = new THREE.Mesh(geo, mat);
+  if (outlineScale > 1) {
+    const out = new THREE.Mesh(geo, inkOutlineMat);
+    out.scale.setScalar(outlineScale);
+    mesh.add(out);
+  }
+  return mesh;
+}
+
+// 复古木纹滑板贴图
+const deckWoodTex = makeCanvasTex(256, 512, (ctx, w, h) => {
+  ctx.fillStyle = '#c88b4b'; ctx.fillRect(0, 0, w, h);
+  for (let i = 0; i < 40; i++) {
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(130,72,28,0.16)' : 'rgba(255,232,188,0.14)';
+    ctx.fillRect(i * 7, 0, 4, h);
+  }
+  // 黑色防滑砂纸中段 + 温暖海浪贴纸条
+  ctx.fillStyle = '#2d3748';
+  ctx.beginPath(); ctx.roundRect(22, 34, w - 44, h - 68, 42); ctx.fill();
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillRect(36, h * 0.45, w - 72, 26);
+  ctx.fillStyle = '#fef08a';
+  ctx.fillRect(36, h * 0.45 + 32, w - 72, 12);
+});
+
+function createCelSkaterRig() {
+  const root = new THREE.Group();
+
+  // 材质调色板（与宫崎骏夏日海风坂色盘 100% 同步）
+  const mSkin = toonMat(0xf9d3ae);
+  const mShirt = toonMat(0xfaf8f2);
+  const mShorts = toonMat(0x2d435c);
+  const mHair = toonMat(0x3b261c);
+  const mCap = toonMat(0x3895d3);
+  const mCapRim = toonMat(0x2674ab);
+  const mBag = toonMat(0xf0c14b);
+  const mBagPocket = toonMat(0xe2ad32);
+  const mStrap = toonMat(0x4a352a);
+  const mScarf = toonMat(0xec5b5b);
+  const mShoe = toonMat(0xd94343);
+  const mSole = toonMat(0xf8fafc);
+  const mMetal = toonMat(0x94a3b8);
+  const mWheel = toonMat(0xe08d45);
+
+  // ---------- A) 3D 复古木纹滑板（含双翘尾 + 金属支架 + 4 旋转轮） ----------
+  const boardPivot = new THREE.Group();
+  boardPivot.position.y = 0.14;
+  root.add(boardPivot);
+
+  const deckMat = new THREE.MeshToonMaterial({ map: deckWoodTex, gradientMap: toonGradTex });
+  const deckMid = makeCelMesh(new THREE.BoxGeometry(0.56, 0.065, 1.48), deckMat, 1.07);
+  boardPivot.add(deckMid);
+  // 前后圆润翘尾（Nose & Tail）
+  const nose = makeCelMesh(new THREE.CylinderGeometry(0.28, 0.28, 0.065, 14), deckMat, 1.07);
+  nose.position.set(0, 0.04, -0.78); nose.rotation.x = 0.24;
+  const tail = makeCelMesh(new THREE.CylinderGeometry(0.28, 0.28, 0.065, 14), deckMat, 1.07);
+  tail.position.set(0, 0.04, 0.78); tail.rotation.x = -0.24;
+  boardPivot.add(nose, tail);
+
+  // 支架与 4 旋转滑板轮
+  const wheels = [];
+  [-0.50, 0.50].forEach(zPos => {
+    const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.58, 8), mMetal);
+    axle.rotation.z = Math.PI / 2;
+    axle.position.set(0, -0.065, zPos);
+    boardPivot.add(axle);
+    [-0.27, 0.27].forEach(xPos => {
+      const wg = new THREE.Group();
+      wg.position.set(xPos, -0.075, zPos);
+      const wheel = makeCelMesh(new THREE.CylinderGeometry(0.085, 0.085, 0.095, 12), mWheel, 1.12);
+      wheel.rotation.z = Math.PI / 2;
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.105, 8), mSole);
+      hub.rotation.z = Math.PI / 2;
+      wg.add(wheel, hub);
+      boardPivot.add(wg);
+      wheels.push(wg);
+    });
+  });
+
+  // ---------- B) 角色骨骼树（专业滑板侧站姿态，6 头身动漫比例） ----------
+  const bodyRoot = new THREE.Group();
+  bodyRoot.position.y = 0.20;
+  root.add(bodyRoot);
+
+  // 骨盆 / 髋部重心（带侧身滑板站位）
+  const pelvis = new THREE.Group();
+  pelvis.position.set(0, 0.96, 0);
+  bodyRoot.add(pelvis);
+
+  const hipMesh = makeCelMesh(new THREE.SphereGeometry(0.24, 14, 12), mShorts, 1.07);
+  hipMesh.scale.set(1.12, 0.85, 0.95);
+  pelvis.add(hipMesh);
+
+  // 组装左右腿（髋 -> 短裤筒 -> 大腿 -> 膝盖 -> 小腿 -> 复古红白帆布鞋）
+  function buildLeg(side) {
+    const hip = new THREE.Group();
+    hip.position.set(side * 0.14, -0.06, side * 0.16); // 一前一后踩在滑板上！
+
+    // 宽松深蓝短裤腿
+    const shortTube = makeCelMesh(new THREE.CylinderGeometry(0.14, 0.165, 0.34, 12), mShorts, 1.07);
+    shortTube.position.y = -0.16;
+    hip.add(shortTube);
+
+    // 肤色大腿
+    const thigh = makeCelMesh(new THREE.CapsuleGeometry(0.092, 0.26, 6, 10), mSkin, 1.08);
+    thigh.position.y = -0.31;
+    hip.add(thigh);
+
+    // 膝盖关节
+    const knee = new THREE.Group();
+    knee.position.y = -0.44;
+    hip.add(knee);
+
+    const calf = makeCelMesh(new THREE.CapsuleGeometry(0.082, 0.30, 6, 10), mSkin, 1.08);
+    calf.position.y = -0.20;
+    knee.add(calf);
+
+    // 白袜口
+    const sock = makeCelMesh(new THREE.CylinderGeometry(0.086, 0.082, 0.09, 10), mSole, 1.07);
+    sock.position.y = -0.36;
+    knee.add(sock);
+
+    // 红白帆布鞋
+    const foot = new THREE.Group();
+    foot.position.set(0, -0.44, -0.03);
+    const shoeUpper = makeCelMesh(new THREE.BoxGeometry(0.17, 0.11, 0.34), mShoe, 1.09);
+    shoeUpper.position.set(0, 0.03, -0.02);
+    const shoeSole = makeCelMesh(new THREE.BoxGeometry(0.185, 0.045, 0.36), mSole, 1.07);
+    shoeSole.position.set(0, -0.035, -0.02);
+    const shoeToe = makeCelMesh(new THREE.SphereGeometry(0.082, 10, 8), mSole, 1.08);
+    shoeToe.scale.set(1.05, 0.65, 1.0);
+    shoeToe.position.set(0, 0.015, -0.17);
+    foot.add(shoeUpper, shoeSole, shoeToe);
+    knee.add(foot);
+
+    pelvis.add(hip);
+    return { hip, knee, foot };
+  }
+  const leftLeg = buildLeg(-1);
+  const rightLeg = buildLeg(1);
+
+  // ---------- C) 上身躯干（白T + 鹅黄小书包 + 6节物理红围巾） ----------
+  const spine = new THREE.Group();
+  spine.position.y = 0.08;
+  pelvis.add(spine);
+
+  const torso = makeCelMesh(new THREE.CylinderGeometry(0.23, 0.27, 0.62, 14), mShirt, 1.06);
+  torso.scale.set(1.12, 1, 0.82);
+  torso.position.y = 0.34;
+  spine.add(torso);
+
+  // 微微飘扬的白 T 恤下摆
+  const hem = makeCelMesh(new THREE.CylinderGeometry(0.27, 0.30, 0.14, 14), mShirt, 1.06);
+  hem.scale.set(1.14, 1, 0.86);
+  hem.position.y = 0.05;
+  spine.add(hem);
+
+  // 鹅黄双肩背包（灵魂背影识别物！）
+  const backpack = new THREE.Group();
+  backpack.position.set(0, 0.37, 0.24);
+  const bagMain = makeCelMesh(new THREE.BoxGeometry(0.42, 0.48, 0.22), mBag, 1.07);
+  const bagTop = makeCelMesh(new THREE.CylinderGeometry(0.21, 0.21, 0.22, 12), mBag, 1.07);
+  bagTop.rotation.x = Math.PI / 2; bagTop.position.y = 0.21;
+  const bagPocket = makeCelMesh(new THREE.BoxGeometry(0.32, 0.20, 0.08), mBagPocket, 1.08);
+  bagPocket.position.set(0, -0.10, 0.13);
+  const bagLoop = makeCelMesh(new THREE.TorusGeometry(0.055, 0.016, 6, 12), mStrap, 1.05);
+  bagLoop.position.set(0, 0.32, 0);
+  backpack.add(bagMain, bagTop, bagPocket, bagLoop);
+  // 双肩背带
+  [-0.17, 0.17].forEach(sx => {
+    const strap = makeCelMesh(new THREE.TorusGeometry(0.18, 0.028, 6, 14, Math.PI * 1.15), mStrap, 1.06);
+    strap.rotation.y = Math.PI / 2;
+    strap.position.set(sx, 0.14, -0.18);
+    backpack.add(strap);
+  });
+  spine.add(backpack);
+
+  // 脖颈红围巾环 + 6 节物理迎风飘动围巾带！
+  const scarfCollar = makeCelMesh(new THREE.TorusGeometry(0.155, 0.058, 10, 18), mScarf, 1.08);
+  scarfCollar.rotation.x = Math.PI / 2 + 0.12;
+  scarfCollar.position.set(0, 0.67, 0.01);
+  spine.add(scarfCollar);
+
+  const scarfNodes = [];
+  let parentScarf = spine;
+  for (let i = 0; i < 6; i++) {
+    const pivot = new THREE.Group();
+    if (i === 0) pivot.position.set(-0.17, 0.68, 0.20);
+    else pivot.position.set(0, 0, 0.16);
+    const segW = 0.155 - i * 0.013;
+    const segMesh = makeCelMesh(new THREE.BoxGeometry(segW, 0.032, 0.18), mScarf, 1.12);
+    segMesh.position.z = 0.09;
+    pivot.add(segMesh);
+    parentScarf.add(pivot);
+    scarfNodes.push(pivot);
+    parentScarf = pivot;
+  }
+
+  // ---------- D) 头部 + 栗色蓬松碎发 + 反戴天蓝鸭舌帽 ----------
+  const headPivot = new THREE.Group();
+  headPivot.position.set(0, 0.72, -0.01);
+  spine.add(headPivot);
+
+  const neck = makeCelMesh(new THREE.CylinderGeometry(0.085, 0.10, 0.14, 10), mSkin, 1.08);
+  neck.position.y = 0.04;
+  headPivot.add(neck);
+
+  const head = makeCelMesh(new THREE.SphereGeometry(0.24, 16, 14), mSkin, 1.06);
+  head.position.y = 0.25;
+  headPivot.add(head);
+
+  // 左右小耳朵
+  [-0.23, 0.23].forEach(ex => {
+    const ear = makeCelMesh(new THREE.SphereGeometry(0.055, 8, 8), mSkin, 1.1);
+    ear.position.set(ex, 0.24, 0.02);
+    headPivot.add(ear);
+  });
+
+  // 栗色短发后脑簇 + 侧发梢
+  const hairBack = makeCelMesh(new THREE.SphereGeometry(0.252, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.65), mHair, 1.06);
+  hairBack.position.set(0, 0.27, 0.02);
+  hairBack.rotation.x = -0.35;
+  headPivot.add(hairBack);
+  [[-0.14, 0.14, 0.21, -0.3], [0, 0.12, 0.23, 0], [0.14, 0.14, 0.21, 0.3], [-0.21, 0.17, 0.10, -0.5], [0.21, 0.17, 0.10, 0.5]].forEach(([hx, hy, hz, rz]) => {
+    const tuft = makeCelMesh(new THREE.ConeGeometry(0.068, 0.16, 7), mHair, 1.09);
+    tuft.position.set(hx, hy, hz);
+    tuft.rotation.set(Math.PI * 0.85, 0, rz);
+    headPivot.add(tuft);
+  });
+
+  // 反戴天蓝夏日鸭舌帽（超强辨识度！）
+  const capGroup = new THREE.Group();
+  capGroup.position.set(0, 0.31, 0.01);
+  capGroup.rotation.x = -0.14;
+  const capDome = makeCelMesh(new THREE.SphereGeometry(0.258, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), mCap, 1.06);
+  const capBtn = makeCelMesh(new THREE.SphereGeometry(0.032, 8, 8), mCapRim, 1.12);
+  capBtn.position.y = 0.26;
+  // 朝向脑后的反戴帽檐！
+  const capBrim = makeCelMesh(new THREE.CylinderGeometry(0.20, 0.22, 0.032, 16, 1, false, -Math.PI * 0.45, Math.PI * 0.9), mCapRim, 1.08);
+  capBrim.position.set(0, 0.01, 0.17);
+  capBrim.rotation.x = 0.12;
+  capGroup.add(capDome, capBtn, capBrim);
+  headPivot.add(capGroup);
+
+  // ---------- E) 双臂（肩 -> 短袖袖筒 -> 上臂 -> 肘 -> 前臂 + 小手） ----------
+  function buildArm(side) {
+    const shoulder = new THREE.Group();
+    shoulder.position.set(side * 0.30, 0.57, 0.0);
+
+    const sleeve = makeCelMesh(new THREE.CylinderGeometry(0.095, 0.12, 0.22, 10), mShirt, 1.07);
+    sleeve.position.y = -0.09;
+    shoulder.add(sleeve);
+
+    const upperArm = makeCelMesh(new THREE.CapsuleGeometry(0.068, 0.22, 6, 10), mSkin, 1.09);
+    upperArm.position.y = -0.22;
+    shoulder.add(upperArm);
+
+    const elbow = new THREE.Group();
+    elbow.position.y = -0.34;
+    shoulder.add(elbow);
+
+    const foreArm = makeCelMesh(new THREE.CapsuleGeometry(0.058, 0.24, 6, 10), mSkin, 1.09);
+    foreArm.position.y = -0.15;
+    elbow.add(foreArm);
+
+    const hand = makeCelMesh(new THREE.SphereGeometry(0.072, 10, 8), mSkin, 1.1);
+    hand.position.y = -0.31;
+    elbow.add(hand);
+
+    spine.add(shoulder);
+    return { shoulder, elbow };
+  }
+  const leftArm = buildArm(-1);
+  const rightArm = buildArm(1);
+
+  // ---------- F) 进化变身 3D 挂载件（光翼 / 黄金赛亚光环 / 海泡护盾 / 烟花火箭） ----------
+  // Lv.2+ 青蓝光翼尾翼（绑在滑板两侧）
+  const wingMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.78, side: THREE.DoubleSide });
+  const evoWings = new THREE.Group();
+  [-1, 1].forEach(side => {
+    const wMesh = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.95, 4), wingMat);
+    wMesh.rotation.z = side * -Math.PI * 0.44;
+    wMesh.rotation.x = Math.PI * 0.14;
+    wMesh.position.set(side * 0.56, 0.06, 0.25);
+    evoWings.add(wMesh);
+  });
+  evoWings.visible = false;
+  boardPivot.add(evoWings);
+
+  // Lv.4 黄金无敌赛亚光环（脚底旋转金阵 + 周身金辉）
+  const evoAura = new THREE.Group();
+  const auraRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.68, 0.98, 28),
+    new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
+  );
+  auraRing.rotation.x = -Math.PI / 2;
+  auraRing.position.y = 0.08;
+  const auraSphere = new THREE.Mesh(
+    new THREE.SphereGeometry(1.18, 16, 14),
+    new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.22, wireframe: true })
+  );
+  auraSphere.position.y = 1.15;
+  evoAura.add(auraRing, auraSphere);
+  evoAura.visible = false;
+  root.add(evoAura);
+
+  // 🫧 海泡护盾球
+  const shieldBubble = new THREE.Mesh(
+    new THREE.SphereGeometry(1.22, 20, 16),
+    new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.28, side: THREE.DoubleSide })
+  );
+  shieldBubble.position.y = 1.18;
+  const shieldRim = new THREE.Mesh(
+    new THREE.TorusGeometry(1.20, 0.04, 8, 28),
+    new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.8 })
+  );
+  shieldBubble.add(shieldRim);
+  shieldBubble.visible = false;
+  root.add(shieldBubble);
+
+  // 🚀 夏日烟花喷射尾焰（挂书包底部）
+  const jetFlames = new THREE.Group();
+  const flameMatA = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.9 });
+  const flameMatB = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.95 });
+  [-0.12, 0.12].forEach(fx => {
+    const fOut = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.72, 8), flameMatA);
+    fOut.rotation.x = Math.PI * 0.88;
+    fOut.position.set(fx, -0.34, 0.12);
+    const fIn = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.45, 8), flameMatB);
+    fIn.rotation.x = Math.PI * 0.88;
+    fIn.position.set(fx, -0.26, 0.12);
+    jetFlames.add(fOut, fIn);
+  });
+  jetFlames.visible = false;
+  backpack.add(jetFlames);
+
+  // 整体缩放至最佳街道视觉大小（~2.45m 动漫视觉高，与车和木屋完美配比）
+  root.scale.setScalar(1.22);
+
+  return {
+    root, boardPivot, wheels, bodyRoot, pelvis, spine, headPivot, backpack,
+    leftLeg, rightLeg, leftArm, rightArm, scarfNodes,
+    evoWings, wingMat, evoAura, auraRing, shieldBubble, jetFlames, mScarf,
+    kickflipAngle: 0, pushCycle: 0, duckBlend: 0, airBlend: 0, leanSmooth: 0,
+  };
+}
+
+const playerGroup = new THREE.Group();
+const skaterRig = createCelSkaterRig();
+playerGroup.add(skaterRig.root);
+
+// 程序化骨骼动画驱动器（蹬地滑行 / 压弯平衡 / 腾空抓板 / Kickflip / 破风下蹲 / 物理围巾）
+function updateSkaterRig(rig, { t, dt, speed, latVel, grounded, vy, ducking, flipping, flipAngle, boostActive, playing }) {
+  // 1) 滑板 4 轮随车速高速旋转
+  const wheelSpin = (playing ? speed : 12) * dt * 5.2;
+  rig.wheels.forEach(w => { w.rotation.x -= wheelSpin; });
+
+  // 2) 平滑过渡姿态权重
+  const targetDuck = (ducking && grounded) ? 1 : 0;
+  const targetAir = grounded ? 0 : 1;
+  rig.duckBlend += (targetDuck - rig.duckBlend) * Math.min(1, dt * 14);
+  rig.airBlend += (targetAir - rig.airBlend) * Math.min(1, dt * 14);
+  const targetLean = THREE.MathUtils.clamp(-latVel * 0.045, -0.45, 0.45);
+  rig.leanSmooth += (targetLean - rig.leanSmooth) * Math.min(1, dt * 12);
+
+  // 3) 周期性「右脚蹬地加速」活人感动画（仅在平地非下蹲状态每 ~4.2 秒自然蹬一脚）
+  rig.pushCycle = (rig.pushCycle + dt * (playing ? 1.0 : 0.6)) % 4.4;
+  let pushPhase = 0;
+  if (grounded && rig.duckBlend < 0.15 && Math.abs(rig.leanSmooth) < 0.18 && rig.pushCycle < 0.72) {
+    pushPhase = Math.sin((rig.pushCycle / 0.72) * Math.PI);
+  }
+
+  // 4) 滑板压边 + 起跳翘头 Ollie + 踩车顶 Kickflip 独立翻板
+  rig.boardPivot.rotation.z = rig.leanSmooth * 0.55 + (flipping ? flipAngle * 1.0 : 0);
+  rig.boardPivot.rotation.x = rig.airBlend * THREE.MathUtils.clamp(vy * 0.028, -0.26, 0.36);
+
+  // 5) 整体空翻与落地弹性
+  rig.bodyRoot.rotation.x = flipping ? -flipAngle : 0;
+  rig.bodyRoot.rotation.z = rig.leanSmooth * 0.48;
+
+  // 6) 骨盆侧身站位 + 高度随下蹲/蹬地/路面颠簸实时起伏
+  const roadBob = grounded ? Math.sin(t * 11) * 0.025 : 0;
+  rig.pelvis.position.y = 0.96 - rig.duckBlend * 0.30 - pushPhase * 0.09 + rig.airBlend * 0.14 + roadBob;
+  rig.pelvis.rotation.y = 0.42 + rig.leanSmooth * 0.35;
+  rig.pelvis.rotation.x = -rig.duckBlend * 0.12;
+
+  // 7) 躯干前倾破风（右手坐标系 -X 为向前低头俯身！）+ 头部昂起回转紧盯前方海风坂！
+  const aeroLean = boostActive ? 0.30 : 0.12;
+  rig.spine.rotation.x = -(aeroLean + rig.duckBlend * 0.72 + pushPhase * 0.14 + rig.airBlend * 0.24);
+  rig.spine.rotation.z = rig.leanSmooth * 0.28;
+  rig.headPivot.rotation.y = -0.36 - rig.leanSmooth * 0.25;
+  rig.headPivot.rotation.x = -rig.spine.rotation.x * 0.72;
+
+  // 8) 双腿关节动画（+X 大腿前抬，-X 小腿后屈 = 真人自然屈膝下蹲与空中收腿！）
+  const kneeBend = 0.26 + rig.duckBlend * 0.88 + rig.airBlend * 0.68;
+  rig.leftLeg.hip.rotation.x = kneeBend * 0.68;
+  rig.leftLeg.knee.rotation.x = -kneeBend * 1.25;
+  rig.leftLeg.foot.rotation.x = kneeBend * 0.50;
+
+  // 右腿叠加自然向后蹬地推进动作！
+  rig.rightLeg.hip.rotation.x = kneeBend * 0.60 - pushPhase * 0.82;
+  rig.rightLeg.hip.rotation.z = pushPhase * 0.24;
+  rig.rightLeg.knee.rotation.x = -kneeBend * 1.20 - pushPhase * 0.35;
+  rig.rightLeg.foot.rotation.x = kneeBend * 0.46 + pushPhase * 0.35;
+
+  // 9) 双臂真实平衡摆动 / 空中伸手抓板 / 下蹲向后收臂破风
+  const armWave = Math.sin(t * 4.5) * 0.08;
+  rig.leftArm.shoulder.rotation.z = -0.78 - rig.airBlend * 0.68 + rig.duckBlend * 0.48 - rig.leanSmooth * 0.62 + armWave;
+  rig.leftArm.shoulder.rotation.x = 0.16 + rig.duckBlend * 0.88 - rig.airBlend * 0.35;
+  rig.leftArm.elbow.rotation.x = 0.38 + rig.airBlend * 0.35;
+
+  rig.rightArm.shoulder.rotation.z = 0.78 - rig.airBlend * 0.52 - rig.duckBlend * 0.48 - rig.leanSmooth * 0.62 - armWave;
+  rig.rightArm.shoulder.rotation.x = -0.14 + rig.duckBlend * 0.88 + rig.airBlend * 0.75 + pushPhase * 0.48;
+  rig.rightArm.elbow.rotation.x = 0.35 + rig.airBlend * 0.55;
+
+  // 10) 6 节物理红围巾（避开书包、向左后上方随海风肆意飞扬！）
+  const windSpd = (playing ? speed : 16) * 0.42;
+  rig.scarfNodes.forEach((node, idx) => {
+    const wave = Math.sin(t * (11 + windSpd * 0.38) - idx * 0.88);
+    const whip = Math.cos(t * 8.0 - idx * 0.72);
+    if (idx === 0) {
+      node.rotation.y = -0.68 - rig.leanSmooth * 0.75 + wave * 0.18;
+      node.rotation.x = 0.24 - rig.spine.rotation.x * 0.45 + THREE.MathUtils.clamp(-vy * 0.025, -0.3, 0.3) + whip * 0.12;
+    } else {
+      node.rotation.y = wave * (0.24 + idx * 0.04) - rig.leanSmooth * 0.20;
+      node.rotation.x = whip * (0.14 + idx * 0.03);
+      node.rotation.z = wave * 0.14;
+    }
+  });
+}
+
+const playerShadow = new THREE.Mesh(
+  new THREE.PlaneGeometry(2.1, 1.5),
+  new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })
+);
+playerShadow.rotation.x = -Math.PI / 2;
+playerShadow.position.y = 0.03;
+slopeWorld.add(playerShadow);
+slopeWorld.add(playerGroup);
+
+// 飘舞的夏日绣球花瓣 & 阳光尘埃（常驻氛围！）
+const petals = [];
+const petalGeo = new THREE.PlaneGeometry(0.18, 0.12);
+const petalColors = [0x93c5fd, 0xc4b5fd, 0xfef08a, 0xffffff];
+for (let i = 0; i < 42; i++) {
+  const m = new THREE.Mesh(
+    petalGeo,
+    new THREE.MeshBasicMaterial({ color: petalColors[i % petalColors.length], transparent: true, opacity: 0.78, side: THREE.DoubleSide })
+  );
+  m.position.set((Math.random() - 0.5) * 20, 0.8 + Math.random() * 8.5, -Math.random() * 55 + 6);
+  slopeWorld.add(m);
+  petals.push({ mesh: m, vx: 0.6 + Math.random() * 1.4, vy: -0.35 - Math.random() * 0.5, phase: Math.random() * 6.28 });
+}
+
+// 滑板双轮海风拖尾丝带 + 落地冲击波光环
+const shockwaves = [];
+const shockGeo = new THREE.RingGeometry(0.35, 0.56, 24);
+shockGeo.rotateX(-Math.PI / 2);
+function spawnShockwave(x, y, z, color = 0xe0f2fe) {
+  const m = new THREE.Mesh(
+    shockGeo,
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.78, side: THREE.DoubleSide })
+  );
+  m.position.set(x, y + 0.06, z);
+  slopeWorld.add(m);
+  shockwaves.push({ mesh: m, life: 0.32, maxLife: 0.32 });
+}
+
+const trailPoints = [];
+const TRAIL_MAX = 14;
+const trailMatL = new THREE.LineBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.65 });
+const trailLineL = new THREE.Line(new THREE.BufferGeometry(), trailMatL);
+const trailLineR = new THREE.Line(new THREE.BufferGeometry(), trailMatL);
+slopeWorld.add(trailLineL, trailLineR);
+
+// 爆发火花 / 彩带粒子
+const particles = [];
+const partGeo = new THREE.PlaneGeometry(0.24, 0.24);
+function spawnParticles(x, y, z, color, count = 12, spread = 4.4) {
+  const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95, side: THREE.DoubleSide });
+  for (let i = 0; i < count; i++) {
+    const m = new THREE.Mesh(partGeo, mat);
+    m.position.set(x, y, z);
+    slopeWorld.add(m);
+    particles.push({
+      mesh: m, vx: (Math.random() - 0.5) * spread, vy: 2.4 + Math.random() * spread * 0.9,
+      vz: (Math.random() - 0.5) * spread, life: 0.45 + Math.random() * 0.35, maxLife: 0.8
+    });
+  }
+}
+
+// ============================================================
+// 6. 实体工厂：吉卜力复古车 + 3D金币 + 飞跃跳台 + 滚动沙滩球 + 4大神秘道具
+// ============================================================
+const activeEntities = [];
+const smashedCars = []; // 被黄金无敌/护盾震飞上天的倒霉汽车！
+
+// 3D 金币 + 地面金色定位光圈 + 空中垂直引导光柱（彻底解决跳跃时看不清金币位置的痛点！）
+const coinGeo = new THREE.CylinderGeometry(0.46, 0.46, 0.14, 16);
+coinGeo.rotateX(Math.PI / 2);
+const coinGoldMat = new THREE.MeshStandardMaterial({
+  color: 0xfacc15, emissive: 0xea580c, emissiveIntensity: 0.48, metalness: 0.35, roughness: 0.22
+});
+const coinRimMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+const coinShadowRingGeo = new THREE.RingGeometry(0.28, 0.50, 18);
+coinShadowRingGeo.rotateX(-Math.PI / 2);
+const coinShadowRingMat = new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.62, side: THREE.DoubleSide });
+const coinBeamMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.24 });
+
+function createGoldCoinEntity(heightY = 1.15) {
+  const root = new THREE.Group();
+  const spinMesh = new THREE.Group();
+  const body = new THREE.Mesh(coinGeo, coinGoldMat);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.048, 6, 16), coinRimMat);
+  ring.position.z = 0.075;
+  const ringB = ring.clone(); ringB.position.z = -0.075;
+  spinMesh.add(body, ring, ringB);
+  spinMesh.position.y = heightY;
+  root.add(spinMesh);
+
+  // 正下方地面金色定位圆圈，一眼瞄准在几车道！
+  const gRing = new THREE.Mesh(coinShadowRingGeo, coinShadowRingMat);
+  gRing.position.y = 0.04;
+  root.add(gRing);
+
+  // 高空金币附带柔和垂直引导光柱，起跳瞬间清清楚楚！
+  if (heightY > 1.7) {
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.14, heightY - 0.5, 6), coinBeamMat);
+    beam.position.y = (heightY - 0.4) * 0.5;
+    root.add(beam);
+  }
+  return { mesh: root, spinMesh, coinY: heightY, w: 0.9, h: 0.9, l: 0.9 };
+}
+
+// 🎢 15 米发光滑板铁杆（Grind Rail：跳上去自动锁杆高速喷火花滑行！）
+function createGrindRailEntity() {
+  const grp = new THREE.Group();
+  const railLen = 15.0;
+  const bar = makeCelMesh(
+    new THREE.CylinderGeometry(0.11, 0.11, railLen, 10),
+    new THREE.MeshBasicMaterial({ color: 0xfacc15 }),
+    1.25
+  );
+  bar.rotation.x = Math.PI / 2;
+  bar.position.y = 1.25;
+  grp.add(bar);
+  // 4 根斜撑支架 + 地面醒目发光引导线
+  const legMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+  [-6.5, -2.2, 2.2, 6.5].forEach(lz => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 1.25, 6), legMat);
+    leg.position.set(0, 0.62, lz);
+    grp.add(leg);
+  });
+  const guide = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.9, railLen),
+    new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.35 })
+  );
+  guide.rotation.x = -Math.PI / 2; guide.position.y = 0.03;
+  grp.add(guide);
+  return { mesh: grp, w: 1.5, h: 1.32, l: railLen };
+}
+
+// 4 种神秘发光道具球（带高识别 Emoji + 中文光牌）
+const POWERUP_META = {
+  magnet: { icon: '🧲', label: '超级磁铁', color: '#38bdf8', hex: 0x38bdf8 },
+  shield: { icon: '🫧', label: '海泡护盾', color: '#a5f3fc', hex: 0x67e8f9 },
+  rocket: { icon: '🚀', label: '烟花喷射', color: '#fb7185', hex: 0xf43f5e },
+  melon:  { icon: '🍉', label: '冰镇西瓜', color: '#4ade80', hex: 0x22c55e },
+};
+const powerupTexCache = {};
+function getPowerupTex(ptype) {
+  if (powerupTexCache[ptype]) return powerupTexCache[ptype];
+  const m = POWERUP_META[ptype];
+  powerupTexCache[ptype] = makeCanvasTex(256, 256, (ctx, w, h) => {
+    const g = ctx.createRadialGradient(128, 118, 14, 128, 118, 110);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.55, m.color);
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+    ctx.beginPath(); ctx.arc(128, 110, 68, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 7; ctx.stroke();
+    ctx.font = '72px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(m.icon, 128, 114);
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.roundRect(38, 186, 180, 44, 22); ctx.fill();
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '900 26px "Microsoft YaHei", sans-serif';
+    ctx.fillText(m.label, 128, 210);
+  });
+  return powerupTexCache[ptype];
+}
+
+function createPowerupEntity(ptype) {
+  const sp = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.75, 1.75),
+    new THREE.MeshBasicMaterial({ map: getPowerupTex(ptype), transparent: true, depthWrite: false, side: THREE.DoubleSide })
+  );
+  sp.position.y = 1.55;
+  return { mesh: sp, ptype, w: 1.5, h: 1.5, l: 1.4 };
+}
+
+// 🛹 彩色木质飞跃大跳台（踩上直接高空弹射 + 空中彩虹金币！）
+const rampTex = makeCanvasTex(256, 256, (ctx, w, h) => {
+  ctx.fillStyle = '#f59e0b'; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#fef08a';
+  for (let y = 24; y < h; y += 64) {
+    ctx.beginPath();
+    ctx.moveTo(32, y + 36); ctx.lineTo(128, y); ctx.lineTo(224, y + 36);
+    ctx.lineTo(224, y + 54); ctx.lineTo(128, y + 18); ctx.lineTo(32, y + 54);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.strokeStyle = '#78350f'; ctx.lineWidth = 10; ctx.strokeRect(5, 5, w - 10, h - 10);
+});
+function createRampEntity() {
+  const grp = new THREE.Group();
+  // 斜坡几何体（楔形木台）
+  const slope = new THREE.Mesh(
+    new THREE.BoxGeometry(2.5, 0.24, 4.4),
+    new THREE.MeshLambertMaterial({ map: rampTex })
+  );
+  slope.rotation.x = 0.28;
+  slope.position.set(0, 0.62, 0);
+  const backWall = new THREE.Mesh(
+    new THREE.BoxGeometry(2.48, 1.2, 0.35),
+    new THREE.MeshLambertMaterial({ color: 0xb45309 })
+  );
+  backWall.position.set(0, 0.6, -2.0);
+  grp.add(slope, backWall);
+  return { mesh: grp, w: 2.4, h: 1.2, l: 4.4 };
+}
+
+// 🏐 滚动大沙滩排球（可闪避，也可跳起来一脚踩爆爆出一堆金币！）
+const beachBallTex = makeCanvasTex(256, 128, (ctx, w, h) => {
+  const cols = ['#ef4444', '#ffffff', '#38bdf8', '#ffffff', '#facc15', '#ffffff'];
+  const sw = w / cols.length;
+  cols.forEach((c, idx) => { ctx.fillStyle = c; ctx.fillRect(idx * sw, 0, sw + 1, h); });
+});
+function createBeachBallEntity() {
+  const grp = new THREE.Group();
+  const ball = makeCelMesh(
+    new THREE.SphereGeometry(0.95, 16, 14),
+    new THREE.MeshToonMaterial({ map: beachBallTex, gradientMap: toonGradTex }),
+    1.05
+  );
+  ball.position.y = 0.95;
+  const sh = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.0, 2.0),
+    new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })
+  );
+  sh.rotation.x = -Math.PI / 2; sh.position.y = 0.03;
+  grp.add(ball, sh);
+  return { mesh: grp, ball, w: 1.75, h: 1.85, l: 1.8 };
+}
+
+// 2.5D 立体车厢 + 宫崎骏高清手绘车尾 + 立体可踩车顶 + 发光刹车/转向预警灯！
+function createVehicleEntity(isBus, laneIdx) {
+  const grp = new THREE.Group();
+  const tex = isBus ? TEX.bus : TEX.kcar;
+  const w = isBus ? 2.65 : 2.28;
+  const h = isBus ? 2.92 : 2.42;
+  const bodyL = isBus ? 4.4 : 3.2;
+
+  // 1) 真实 3D 赛璐璐车厢体积（从上方跳车顶和侧视再也不穿帮成薄纸！）
+  const lowerCol = isBus ? 0xd95648 : 0xf4dc8d;
+  const upperCol = 0xfaf5e6;
+  const bodyBox = new THREE.Mesh(
+    new THREE.BoxGeometry(w * 0.84, h * 0.44, bodyL),
+    toonMat(lowerCol)
+  );
+  bodyBox.position.set(0, h * 0.24 + 0.22, -bodyL * 0.5 + 0.12);
+  const cabinBox = new THREE.Mesh(
+    new THREE.BoxGeometry(w * 0.80, h * 0.36, bodyL * (isBus ? 0.92 : 0.68)),
+    toonMat(upperCol)
+  );
+  cabinBox.position.set(0, h * 0.62 + 0.12, -bodyL * 0.52 + 0.12);
+  // 车顶冲浪板视觉踏板（俯视一眼看清可以踩上去弹跳！）
+  const surfPad = new THREE.Mesh(
+    new THREE.BoxGeometry(w * 0.46, 0.10, bodyL * 0.55),
+    toonMat(isBus ? 0x38bdf8 : 0xf59e0b)
+  );
+  surfPad.position.set(0, h * 0.82 + 0.14, -bodyL * 0.52 + 0.12);
+  grp.add(bodyBox, cabinBox, surfPad);
+
+  // 2) 车尾正前方贴上宫崎骏高清手绘原画（保留剧场版插画神韵！）
+  const sprite = new THREE.Mesh(
+    new THREE.PlaneGeometry(w, h),
+    new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.16, side: THREE.DoubleSide })
+  );
+  sprite.position.set(0, h * 0.5 - 0.04, 0.18);
+  if ((isBus && laneIdx === 2) || (!isBus && laneIdx === 0)) sprite.scale.x = -1;
+  grp.add(sprite);
+
+  // 3) 变道预警橙色闪烁转向灯（左/右）
+  const blinkerMat = new THREE.MeshBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0.95 });
+  const blinkerL = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), blinkerMat);
+  blinkerL.position.set(-w * 0.42, 0.82, 0.25); blinkerL.visible = false;
+  const blinkerR = blinkerL.clone(); blinkerR.position.x = w * 0.42; blinkerR.visible = false;
+  grp.add(blinkerL, blinkerR);
+
+  // 4) 柔和接触底影
+  const sh = new THREE.Mesh(
+    new THREE.PlaneGeometry(w * 1.15, bodyL * 1.12),
+    new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })
+  );
+  sh.rotation.x = -Math.PI / 2;
+  sh.position.set(0, 0.03, -bodyL * 0.42);
+  grp.add(sh);
+
+  return {
+    mesh: grp, sprite, blinkerL, blinkerR,
+    w: isBus ? 2.25 : 2.05,
+    h: isBus ? 2.45 : 1.95,
+    l: bodyL,
+  };
+}
+
+function createGateEntity() {
+  const grp = new THREE.Group();
+  const pMat = new THREE.MeshLambertMaterial({ color: 0x5c4636 });
+  const p1 = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 3.6, 8), pMat);
+  p1.position.set(-1.55, 1.8, 0);
+  const p2 = p1.clone(); p2.position.x = 1.55;
+  const bar = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.45, 1.02),
+    new THREE.MeshBasicMaterial({ map: gateTex, transparent: true, side: THREE.DoubleSide })
+  );
+  bar.position.set(0, 2.22, 0);
+  grp.add(p1, p2, bar);
+  return { mesh: grp, w: 3.0, h: 2.5, l: 0.7 };
+}
+
+function createBoostEntity() {
+  const pad = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.5, 6.8),
+    new THREE.MeshBasicMaterial({ map: boostTex, transparent: true, depthWrite: false })
+  );
+  pad.rotation.x = -Math.PI / 2;
+  pad.position.y = 0.04;
+  return { mesh: pad, w: 2.3, h: 0.2, l: 6.8 };
+}
+
+function clearEntities() {
+  for (const e of activeEntities) slopeWorld.remove(e.mesh);
+  activeEntities.length = 0;
+  for (const s of smashedCars) slopeWorld.remove(s.mesh);
+  smashedCars.length = 0;
+}
+
+// ============================================================
+// 7. 主状态机 + 4 阶金币进化体系 + 神秘道具狂欢
+// ============================================================
+const EVO_LEVELS = [
+  { lv: 1, need: 0,  next: 25, name: 'Lv.1 见习滑手', desc: '吃满 25 金币觉醒磁力光翼！' },
+  { lv: 2, need: 25, next: 55, name: 'Lv.2 疾风磁手', desc: '自动磁铁吸金！55 金币解锁二段跳！' },
+  { lv: 3, need: 55, next: 95, name: 'Lv.3 烈焰冲浪', desc: '解锁空中二段跳！95 金币变身黄金无敌！' },
+  { lv: 4, need: 95, next: 95, name: 'Lv.4 黄金滑神', desc: '⚡ 无敌狂暴 5 秒！直接把挡路汽车撞飞！' },
+];
+
+const state = {
+  phase: 'title',
+  dist: 0, elapsed: 0, speed: 16, boostTimer: 0,
+  laneIdx: 1, x: 0, y: 0, vy: 0, grounded: true, jumpsLeft: 1,
+  coyoteTimer: 0, jumpBuffer: 0, ducking: false,
+  flipAngle: 0, flipping: false, squashY: 1,
+  bulletEnergy: 100, bulletActive: false,
+  hitStop: 0, shake: 0, invuln: 0, hearts: 1, // 💀 一命硬核：碰一次即死！
+  score: 0, coins: 0, evoLv: 1, goldenTimer: 0,
+  hasShield: false, magnetTimer: 0, rocketTimer: 0, feverTimer: 0,
+  dashTimer: 0, dashCd: 0, grinding: false, grindSparkAcc: 0,
+  zone: 1, fireworkCd: 0,
+  missionIdx: 0, missionProg: 0,
+  combo: 0, comboTimer: 0, maxCombo: 1, roofCount: 0, smashCount: 0, grindCount: 0,
+  spawnCursor: 22, waveIdx: 0, idleTime: 0,
+  trainEvents: [650, 1450], trainActive: false, trainZ: -110, trainX: -54, trainLeapt: false,
+  feverEventDone: false, finalSprintDone: false,
+  bestScore: Number(localStorage.getItem('haifengban_best') || 0), newRecordShown: false,
+};
+
+const MISSIONS = [
+  { key: 'coins', target: 15, text: '收集 15 枚金币' },
+  { key: 'grind', target: 1,  text: '跳上铁杆滑行 1 次' },
+  { key: 'roof',  target: 2,  text: '踩车顶连跳 2 次' },
+  { key: 'smash', target: 2,  text: '冲刺或金身撞飞 2 障碍' },
+];
+const elLifeTag = document.getElementById('life-tag');
+const elZoneName = document.getElementById('zone-name');
+const elMissionBar = document.getElementById('mission-bar');
+const elDashBtn = document.getElementById('dash-btn');
+
+function updateMissionUI() {
+  const m = MISSIONS[state.missionIdx % MISSIONS.length];
+  elMissionBar.textContent = `🎯 悬赏：${m.text} (${Math.min(state.missionProg, m.target)}/${m.target}) → 奖护盾+1000`;
+}
+function progressMission(key, amt = 1) {
+  const m = MISSIONS[state.missionIdx % MISSIONS.length];
+  if (m.key !== key) return;
+  state.missionProg += amt;
+  if (state.missionProg >= m.target) {
+    state.missionIdx++;
+    state.missionProg = 0;
+    state.score += 1000;
+    state.hasShield = true;
+    sfx.win();
+    spawnParticles(state.x, state.y + 1.4, 0, 0x7dd3fc, 24, 7.5);
+    popMessage('🎯 悬赏完成！+1000 分 & 空投海泡护盾！', '#a5f3fc');
+    updateEvolutionVisuals();
+    updateHeartsUI();
+  }
+  updateMissionUI();
+}
+
+function spawnCoinFloat(txt) {
+  const d = document.createElement('div');
+  d.className = 'coin-float';
+  d.textContent = txt;
+  d.style.left = (48 + (Math.random() - 0.5) * 8) + '%';
+  document.getElementById('toast-layer').appendChild(d);
+  setTimeout(() => d.remove(), 540);
+}
+
+function triggerDash() {
+  if (state.phase !== 'playing' || state.dashCd > 0 || state.dashTimer > 0) return;
+  state.idleTime = 0;
+  state.dashTimer = 0.44;
+  state.dashCd = 4.5;
+  state.shake = 0.28;
+  sfx.boost();
+  spawnShockwave(state.x, state.y, 0, 0x38bdf8);
+  spawnParticles(state.x, state.y + 1.0, 0, 0x38bdf8, 18, 6.5);
+  popMessage('💨 海风破障冲刺！', '#7dd3fc');
+}
+
+function updateBestBadge() {
+  const el = document.getElementById('best-record-badge');
+  if (!el) return;
+  el.textContent = state.bestScore > 0
+    ? `🏆 历史最高纪录 ${state.bestScore.toLocaleString()} 分 · KAMAKURA 3D`
+    : 'KAMAKURA POP-UP BOOK · THREE.JS';
+}
+updateBestBadge();
+
+let currentTheme = 'summer';
+const elHud = document.getElementById('hud');
+const elSpeed = document.getElementById('speed-val');
+const elScore = document.getElementById('score-val');
+const elEvoName = document.getElementById('evo-name');
+const elCoinVal = document.getElementById('coin-val');
+const elEvoFill = document.getElementById('evo-fill');
+const elBuffBar = document.getElementById('buff-bar');
+const elDistLeft = document.getElementById('dist-left');
+const elProgFill = document.getElementById('progress-fill');
+const elBtFill = document.getElementById('bt-fill');
+const elBtPct = document.getElementById('bt-pct');
+const elCombo = document.getElementById('combo-badge');
+const elVignette = document.getElementById('fx-vignette');
+const elSpeedLines = document.getElementById('fx-speedlines');
+const elHearts = Array.from(document.querySelectorAll('.heart'));
+const elStart = document.getElementById('start-overlay');
+const elEnd = document.getElementById('end-overlay');
+const elTouchBar = document.getElementById('touch-bar');
+const elBtBtn = document.getElementById('bt-hold-btn');
+
+function popMessage(text, color = '#ffffff') {
+  const d = document.createElement('div');
+  d.className = 'pop-msg'; d.style.color = color; d.textContent = text;
+  document.getElementById('toast-layer').appendChild(d);
+  setTimeout(() => d.remove(), 920);
+}
+
+function addCombo(pts, label, color = '#fef08a') {
+  state.combo++;
+  state.comboTimer = 4.0;
+  state.maxCombo = Math.max(state.maxCombo, state.combo);
+  const feverMult = state.feverTimer > 0 ? 2 : 1;
+  const mult = Math.min(6, 1 + Math.floor(state.combo / 2)) * feverMult;
+  const total = pts * mult;
+  state.score += total;
+  elCombo.textContent = `COMBO ×${state.combo}${feverMult > 1 ? ' 🔥2×' : ''}`;
+  elCombo.classList.add('show');
+  popMessage(`${label} +${total}`, color);
+}
+
+function updateEvolutionVisuals() {
+  const lv = state.evoLv;
+  skaterRig.evoWings.visible = lv >= 2;
+  skaterRig.wingMat.color.setHex(lv >= 4 ? 0xfacc15 : (lv === 3 ? 0xf97316 : 0x38bdf8));
+  skaterRig.evoAura.visible = state.goldenTimer > 0;
+  skaterRig.shieldBubble.visible = state.hasShield;
+  skaterRig.jetFlames.visible = state.rocketTimer > 0 || lv >= 3;
+  skaterRig.mScarf.color.setHex(state.goldenTimer > 0 ? 0xfacc15 : (lv === 3 ? 0xf97316 : 0xec5b5b));
+
+  const meta = EVO_LEVELS[lv - 1];
+  elEvoName.textContent = meta.name;
+  if (state.goldenTimer > 0) {
+    elCoinVal.textContent = `⚡ ${state.goldenTimer.toFixed(1)}s`;
+    elEvoFill.style.width = `${(state.goldenTimer / 5.0) * 100}%`;
+  } else if (lv < 4) {
+    const segNeed = meta.next - meta.need;
+    const segCur = Math.max(0, state.coins - meta.need);
+    elCoinVal.textContent = `🪙 ${state.coins}/${meta.next}`;
+    elEvoFill.style.width = `${Math.min(100, (segCur / segNeed) * 100)}%`;
+  }
+}
+
+function collectCoin(amount = 1) {
+  state.coins += amount;
+  state.dashCd = Math.max(0, state.dashCd - 0.25 * amount); // 吃金币减冲刺冷却！
+  const feverMult = state.feverTimer > 0 ? 2 : 1;
+  state.score += 60 * amount * feverMult;
+  state.bulletEnergy = Math.min(100, state.bulletEnergy + 4 * amount);
+  progressMission('coins', amount);
+
+  // 强视觉反馈：弹出亮金浮字 + 金币槽弹跳动画！
+  spawnCoinFloat(amount > 1 ? `🪙 +${amount}` : '+1 🪙');
+  elCoinVal.classList.remove('coin-pop');
+  void elCoinVal.offsetWidth;
+  elCoinVal.classList.add('coin-pop');
+
+  // 检查进化门槛（需要主动抢金币才能变身，绝不白送！）
+  if (state.evoLv === 1 && state.coins >= 25) {
+    state.evoLv = 2;
+    state.hitStop = 0.05; state.shake = 0.25;
+    sfx.win();
+    spawnParticles(state.x, state.y + 1.2, 0, 0x38bdf8, 22, 7);
+    popMessage('⚡ 进化！Lv.2 疾风磁手（自动吸金！）', '#7dd3fc');
+  } else if (state.evoLv === 2 && state.coins >= 55) {
+    state.evoLv = 3;
+    state.hitStop = 0.06; state.shake = 0.3;
+    sfx.win();
+    spawnParticles(state.x, state.y + 1.2, 0, 0xf97316, 26, 8);
+    popMessage('🔥 进化！Lv.3 烈焰冲浪（解锁二段跳！）', '#fdba74');
+  } else if (state.evoLv === 3 && state.coins >= 95) {
+    state.evoLv = 4;
+    state.goldenTimer = 5.0;
+    state.hitStop = 0.08; state.shake = 0.4;
+    sfx.win();
+    spawnParticles(state.x, state.y + 1.2, 0, 0xfacc15, 34, 9.5);
+    popMessage('👑 终极进化！黄金滑神 5 秒无敌撞飞！', '#fef08a');
+  }
+  updateEvolutionVisuals();
+}
+
+function smashEntityToSky(e, reasonText) {
+  slopeWorld.remove(e.mesh);
+  slopeWorld.add(e.mesh);
+  smashedCars.push({
+    mesh: e.mesh,
+    vx: (Math.random() > 0.5 ? 1 : -1) * (12 + Math.random() * 10),
+    vy: 16 + Math.random() * 8,
+    vz: -24 - Math.random() * 12,
+    rx: (Math.random() - 0.5) * 14,
+    rz: (Math.random() - 0.5) * 14,
+    life: 1.5
+  });
+  state.smashCount++;
+  state.shake = 0.35; state.hitStop = 0.04;
+  sfx.boost();
+  spawnParticles(e.mesh.position.x, 1.5, e.mesh.position.z, 0xfacc15, 22, 8);
+  collectCoin(3);
+  progressMission('smash', 1);
+  addCombo(320, reasonText, '#fde047');
+}
+
+function applyTheme(mode) {
+  currentTheme = mode;
+  document.body.classList.toggle('sunset', mode === 'sunset');
+  if (mode === 'sunset') {
+    scene.fog.color.setHex(0xe89a72);
+    hemiLight.color.setHex(0xffd2a6);
+    sunLight.color.setHex(0xffa45b);
+    document.getElementById('btn-theme').textContent = '🌅 黄昏';
+  } else {
+    scene.fog.color.setHex(0x9bdaf5);
+    hemiLight.color.setHex(0xdff4ff);
+    sunLight.color.setHex(0xfff5dc);
+    document.getElementById('btn-theme').textContent = '☀️ 晴夏';
+  }
+  document.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c.dataset.mode === mode));
+}
+
+function spawnCoinArc(laneX, zStart, count, peakH = 1.25, spacing = 2.8) {
+  for (let k = 0; k < count; k++) {
+    const t = count > 1 ? k / (count - 1) : 0.5;
+    const h = 1.15 + Math.sin(t * Math.PI) * (peakH - 1.15);
+    const c = createGoldCoinEntity(h);
+    c.mesh.position.set(laneX, 0, zStart - k * spacing);
+    slopeWorld.add(c.mesh);
+    activeEntities.push({ kind: 'coin', ...c, collected: false });
+  }
+}
+
+function spawnWave(zWorld) {
+  if (state.dist + Math.abs(zWorld) > GOAL_DIST - 55) return;
+  state.waveIdx++;
+  const progress = Math.min(1, state.dist / GOAL_DIST);
+  const occupied = new Set();
+
+  // 1) 反挂机智能出怪：每波至少 1 个障碍瞄准玩家当前车道！进度越深双道封路比例越高！
+  const hazardCount = (progress > 0.25 || state.idleTime > 2.2)
+    ? (Math.random() < (0.52 + progress * 0.34) ? 2 : 1)
+    : (Math.random() < 0.35 ? 2 : 1);
+
+  for (let i = 0; i < hazardCount; i++) {
+    let lane;
+    if (i === 0 && (state.waveIdx % 2 === 1 || state.idleTime > 1.8)) {
+      // 直接堵在玩家当前车道，逼你必须动手切道、跳车顶或下蹲！
+      lane = state.laneIdx;
+    } else {
+      lane = Math.floor(Math.random() * 3);
+      let guard = 0;
+      while (occupied.has(lane) && guard++ < 5) lane = (lane + 1) % 3;
+    }
+    if (occupied.has(lane)) continue;
+    occupied.add(lane);
+
+    const r = Math.random();
+    if (r < 0.24 && hazardCount === 1) {
+      // 祭典限高杆（逼你下蹲！）
+      const g = createGateEntity();
+      g.mesh.position.set(LANES[lane], 0, zWorld);
+      slopeWorld.add(g.mesh);
+      activeEntities.push({ kind: 'gate', lane, ...g, passed: false });
+    } else if (r < 0.42) {
+      // 滚动大沙滩排球（躲开，或看准时机起跳踩爆赚 5 金币！）
+      const bb = createBeachBallEntity();
+      bb.mesh.position.set(LANES[lane], 0, zWorld - i * 4.5);
+      slopeWorld.add(bb.mesh);
+      activeEntities.push({ kind: 'ball', lane, speed: -(4 + progress * 6), ...bb, phase: Math.random() * 6.28, hit: false });
+    } else {
+      // 复古 K-Car / 冲浪小巴（中后期 750m+ 部分车辆会提前打转向灯变道！）
+      const isBus = r > 0.68;
+      const v = createVehicleEntity(isBus, lane);
+      v.mesh.position.set(LANES[lane], 0, zWorld - i * 5.6);
+      slopeWorld.add(v.mesh);
+      let shiftDir = 0;
+      if (progress > 0.34 && hazardCount === 1 && Math.random() < 0.36) {
+        const candidates = [lane - 1, lane + 1].filter(nl => nl >= 0 && nl <= 2 && !occupied.has(nl));
+        if (candidates.length > 0) shiftDir = candidates[Math.floor(Math.random() * candidates.length)] - lane;
+      }
+      activeEntities.push({
+        kind: 'car', isBus, lane, speed: 5 + Math.random() * 4,
+        ...v, bounced: false, nearMissed: false, bobSeed: Math.random() * 6.28,
+        shiftDir, targetX: LANES[lane], shifted: false
+      });
+      // 车顶上方放 3 枚金币鼓励主动跳车顶！
+      if (Math.random() < 0.65) {
+        spawnCoinArc(LANES[lane], zWorld - i * 5.6 + 1.2, 3, v.h + 1.65, 2.2);
+      }
+    }
+  }
+
+  // 2) 空车道投放：金币线（引导切道！）、稀缺跳台（每 5 波且避开挂机中道）、稀缺道具（每 6 波且需主动抢！）
+  const freeLanes = [0, 1, 2].filter(l => !occupied.has(l));
+  if (freeLanes.length > 0) {
+    // 优先选一条“不是玩家当前站着的车道”放奖励，引导主动走位！
+    const altLanes = freeLanes.filter(l => l !== state.laneIdx);
+    const fl = (altLanes.length > 0 ? altLanes : freeLanes)[Math.floor(Math.random() * (altLanes.length || freeLanes.length))];
+
+    if (state.waveIdx >= 3 && state.waveIdx % 4 === 3) {
+      // 🎢 15 米发光滑板铁杆（跳上去锁杆高速喷火花滑行！）
+      const gr = createGrindRailEntity();
+      gr.mesh.position.set(LANES[fl], 0, zWorld - 6.5);
+      slopeWorld.add(gr.mesh);
+      activeEntities.push({ kind: 'rail', lane: fl, ...gr, grided: false });
+      spawnCoinArc(LANES[fl], zWorld - 1.0, 5, 2.35, 2.8);
+    } else if (state.waveIdx >= 4 && state.waveIdx % 5 === 0) {
+      // 稀缺飞跃大跳台（只在侧道出现，想飞得主动切上去！）
+      const ramp = createRampEntity();
+      ramp.mesh.position.set(LANES[fl], 0, zWorld - 1.5);
+      slopeWorld.add(ramp.mesh);
+      activeEntities.push({ kind: 'ramp', lane: fl, ...ramp, used: false });
+      spawnCoinArc(LANES[fl], zWorld - 7.0, 5, 5.0, 2.7);
+    } else if (state.waveIdx >= 5 && state.waveIdx % 6 === 0) {
+      // 稀缺神秘道具（6 波才 1 个，且在非当前车道，必须主动去吃！）
+      const types = ['magnet', 'shield', 'rocket', 'melon'];
+      const ptype = types[Math.floor(Math.random() * types.length)];
+      const pw = createPowerupEntity(ptype);
+      pw.mesh.position.set(LANES[fl], 1.55, zWorld - 2.0);
+      slopeWorld.add(pw.mesh);
+      activeEntities.push({ kind: 'powerup', lane: fl, ...pw, collected: false });
+    } else if (state.waveIdx % 4 === 2) {
+      // 海风加速带
+      const pad = createBoostEntity();
+      pad.mesh.position.set(LANES[fl], 0, zWorld - 2);
+      slopeWorld.add(pad.mesh);
+      activeEntities.push({ kind: 'boost', lane: fl, ...pad, used: false });
+      spawnCoinArc(LANES[fl], zWorld - 5.5, 4, 1.25, 2.6);
+    } else {
+      // 清爽成串金币诱导切道
+      spawnCoinArc(LANES[fl], zWorld - 3.5, 4, 1.25, 2.7);
+    }
+  }
+}
+
+function startGame() {
+  sfx.init();
+  clearEntities();
+  state.phase = 'playing';
+  state.dist = 0; state.elapsed = 0; state.speed = 16; state.boostTimer = 0;
+  state.laneIdx = 1; state.x = 0; state.y = 0; state.vy = 0; state.grounded = true; state.jumpsLeft = 1;
+  state.coyoteTimer = 0; state.jumpBuffer = 0; state.ducking = false;
+  state.flipAngle = 0; state.flipping = false; state.squashY = 1;
+  state.bulletEnergy = 100; state.bulletActive = false;
+  state.hitStop = 0; state.shake = 0; state.invuln = 0; state.hearts = 1;
+  state.score = 0; state.coins = 0; state.evoLv = 1; state.goldenTimer = 0;
+  state.hasShield = false; state.magnetTimer = 0; state.rocketTimer = 0; state.feverTimer = 0;
+  state.dashTimer = 0; state.dashCd = 0; state.grinding = false; state.grindSparkAcc = 0;
+  state.zone = 1; state.fireworkCd = 0;
+  state.missionIdx = 0; state.missionProg = 0;
+  state.combo = 0; state.comboTimer = 0; state.maxCombo = 1; state.roofCount = 0; state.smashCount = 0; state.grindCount = 0;
+  state.spawnCursor = 24; state.waveIdx = 0; state.idleTime = 0;
+  state.trainEvents = [650, 1450]; state.trainActive = false; state.trainLeapt = false;
+  state.feverEventDone = false; state.finalSprintDone = false; state.newRecordShown = false;
+  trailPoints.length = 0;
+  enodenMesh.visible = false;
+  finishGroup.visible = false;
+  // 重置路段风貌回第 1 段（昭和商店街）
+  applyTheme('summer');
+  grassVergeMatR.opacity = 1;
+  elZoneName.textContent = '① 風鈴坂 昭和商店街';
+  sceneryPool.forEach(o => { o.userData.z1.visible = true; o.userData.z2.visible = false; o.userData.z3.visible = false; });
+
+  for (let z = -34; z >= -114; z -= 26) spawnWave(z);
+
+  elStart.classList.add('hidden');
+  elEnd.classList.add('hidden');
+  elHud.classList.remove('hidden');
+  elTouchBar.style.display = 'flex';
+  elCombo.classList.remove('show');
+  updateHeartsUI();
+  updateEvolutionVisuals();
+  updateMissionUI();
+  popMessage('💀 一命冲坡！碰一下就翻车！', '#fda4af');
+}
+
+function updateHeartsUI() {
+  if (!elLifeTag) return;
+  if (state.hasShield) {
+    elLifeTag.textContent = '🫧 海泡护盾保命 ×1';
+    elLifeTag.classList.add('shielded');
+  } else {
+    elLifeTag.textContent = '💀 一命硬核 · 碰即翻车';
+    elLifeTag.classList.remove('shielded');
+  }
+}
+
+function finishGame(won) {
+  state.phase = won ? 'finished' : 'crashed';
+  state.bulletActive = false;
+  elVignette.classList.remove('active');
+  elSpeedLines.classList.remove('active');
+  elTouchBar.style.display = 'none';
+  elBuffBar.innerHTML = '';
+
+  if (won) {
+    sfx.win();
+    state.score += state.hearts * 600 + state.coins * 30 + Math.round(Math.max(0, 75 - state.elapsed) * 40);
+    spawnParticles(state.x, 2.2, -2, 0xfde047, 28, 9);
+    spawnParticles(state.x, 2.2, -2, 0x38bdf8, 28, 9);
+    spawnParticles(state.x, 2.2, -2, 0xfb7185, 24, 9);
+  }
+  const isNewBest = state.score > state.bestScore;
+  if (isNewBest) {
+    state.bestScore = state.score;
+    localStorage.setItem('haifengban_best', String(state.bestScore));
+    updateBestBadge();
+  }
+  const grade = !won ? 'C' : (state.score >= 11000 && state.hearts === 3 ? 'S+' : state.score >= 7600 ? 'S' : state.score >= 4500 ? 'A' : 'B');
+  document.getElementById('end-tag').textContent = (won ? '⚓ 海风码头 冲线成功！' : '💥 滑板翻车 · 半路摔倒') + (isNewBest ? ' 🏆新纪录！' : '');
+  document.getElementById('end-grade').textContent = grade;
+  document.getElementById('end-title').textContent = won ? (grade.startsWith('S') ? '镰仓黄金滑神！' : '完美冲进海风码头！') : `跑了 ${Math.floor(state.dist)} 米，吃了 ${state.coins} 枚金币！`;
+  document.getElementById('end-sub').textContent = won
+    ? `达成 ${EVO_LEVELS[state.evoLv - 1].name} · 共吃 ${state.coins} 金币 · 撞飞 ${state.smashCount} 障碍`
+    : '秘诀：多吃金币进化到 Lv.4 黄金滑神，就能直接把挡路汽车撞飞上天！';
+  document.getElementById('res-score').textContent = state.score.toLocaleString();
+  document.getElementById('res-time').textContent = state.elapsed.toFixed(1) + 's';
+  document.getElementById('res-combo').textContent = `🪙${state.coins} / ×${state.maxCombo}`;
+  elEnd.classList.remove('hidden');
+}
+
+function handleCrash() {
+  // 🫧 只有海泡护盾能免死一次，否则一击必杀直接翻车！
+  if (state.hasShield) {
+    state.hasShield = false;
+    state.invuln = 1.0;
+    state.shake = 0.4;
+    sfx.boost();
+    spawnParticles(state.x, state.y + 1.2, 0, 0x7dd3fc, 28, 9);
+    popMessage('🫧 海泡护盾救你一命！', '#bae6fd');
+    updateEvolutionVisuals();
+    updateHeartsUI();
+    return;
+  }
+  sfx.hit();
+  state.hearts = 0;
+  state.combo = 0;
+  state.shake = 0.65;
+  elCombo.classList.remove('show');
+  spawnParticles(state.x, 1.1, 0, 0xf43f5e, 28, 8);
+  popMessage('💥 一击翻车！再来一局！', '#fda4af');
+  finishGame(false);
+}
+
+// ============================================================
+// 8. 键盘 / 鼠标右键 / 触屏手势
+// ============================================================
+let shiftHeld = false;
+function moveLane(dir) {
+  if (state.phase !== 'playing') return;
+  const n = Math.max(0, Math.min(2, state.laneIdx + dir));
+  if (n !== state.laneIdx) { state.laneIdx = n; state.idleTime = 0; sfx.lane(); }
+}
+function triggerJump() {
+  if (state.phase !== 'playing') { startGame(); return; }
+  state.idleTime = 0;
+  state.jumpBuffer = 0.14;
+}
+function setDuck(down) {
+  if (state.phase !== 'playing') return;
+  if (down) state.idleTime = 0;
+  if (down && !state.ducking) {
+    sfx.duck();
+    if (!state.grounded && state.vy > -22) state.vy = -26;
+  }
+  state.ducking = down;
+}
+
+window.addEventListener('keydown', (e) => {
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+  if (e.repeat) return;
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') moveLane(-1);
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') moveLane(1);
+  if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') triggerJump();
+  if (e.code === 'ArrowDown' || e.code === 'KeyS') setDuck(true);
+  if (e.code === 'KeyF' || e.code === 'KeyK') triggerDash();
+  if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyE') shiftHeld = true;
+  if (e.code === 'KeyR' && state.phase === 'playing') startGame();
+});
+window.addEventListener('keyup', (e) => {
+  if (e.code === 'ArrowDown' || e.code === 'KeyS') setDuck(false);
+  if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyE') shiftHeld = false;
+});
+window.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('mousedown', e => { if (e.button === 2) shiftHeld = true; });
+window.addEventListener('mouseup', e => { if (e.button === 2) shiftHeld = false; });
+
+// 手机跟手级瞬发滑动手势（touchmove 过 26px 立刻响应，不等抬手零延迟！）
+let touchStart = null;
+let touchConsumed = false;
+window.addEventListener('touchstart', e => {
+  if (e.target.closest('button')) return;
+  touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  touchConsumed = false;
+}, { passive: true });
+window.addEventListener('touchmove', e => {
+  if (!touchStart || touchConsumed) return;
+  const t = e.touches[0];
+  const dx = t.clientX - touchStart.x;
+  const dy = t.clientY - touchStart.y;
+  if (Math.abs(dx) > 26 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+    moveLane(dx > 0 ? 1 : -1);
+    touchConsumed = true;
+  } else if (dy < -28 && Math.abs(dy) > Math.abs(dx)) {
+    triggerJump();
+    touchConsumed = true;
+  } else if (dy > 30 && Math.abs(dy) > Math.abs(dx)) {
+    setDuck(true);
+    setTimeout(() => setDuck(false), 540);
+    touchConsumed = true;
+  }
+}, { passive: true });
+window.addEventListener('touchend', () => {
+  if (touchStart && !touchConsumed) triggerJump();
+  touchStart = null;
+  touchConsumed = false;
+}, { passive: true });
+
+document.getElementById('btn-start').addEventListener('click', startGame);
+document.getElementById('btn-again').addEventListener('click', startGame);
+document.getElementById('btn-restart').addEventListener('click', startGame);
+document.getElementById('btn-theme').addEventListener('click', () => applyTheme(currentTheme === 'summer' ? 'sunset' : 'summer'));
+document.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => applyTheme(b.dataset.mode)));
+document.getElementById('btn-mute').addEventListener('click', e => {
+  sfx.init(); sfx.muted = !sfx.muted;
+  e.target.textContent = sfx.muted ? '🔇 静音' : '🔊 音效';
+});
+elDashBtn.addEventListener('click', triggerDash);
+elDashBtn.addEventListener('touchstart', e => { e.stopPropagation(); triggerDash(); }, { passive: true });
+elBtBtn.addEventListener('pointerdown', () => { shiftHeld = true; });
+elBtBtn.addEventListener('pointerup', () => { shiftHeld = false; });
+elBtBtn.addEventListener('pointerleave', () => { shiftHeld = false; });
+
+// 触屏设备自动切手机手势提示
+const isMobilePortrait = () => window.innerHeight > window.innerWidth;
+if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+  const th = document.getElementById('touch-hint-text');
+  if (th) th.textContent = '左右滑切道 · 点屏/上滑跳车顶 · 下滑蹲';
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ============================================================
+// 9. 主渲染循环（陡坡视差 + 柔软弹性动画 + 电影运镜）
+// ============================================================
+let lastTime = performance.now();
+
+function animate(now) {
+  requestAnimationFrame(animate);
+  const rawDt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  const t = now * 0.001;
+
+  // 活体世界动效：风车狂转 + 椰树摇曳 + 灯笼轻晃 + 海鸥振翅滑翔 + 烟花绽放！
+  spinningWindmills.forEach(h => { h.rotation.z -= rawDt * 4.8; });
+  swayingPalms.forEach((c, idx) => { c.rotation.z = Math.sin(t * 2.2 + idx) * 0.14; });
+  swayingLanterns.forEach(l => { l.mesh.rotation.z = Math.sin(t * 2.8 + l.phase) * 0.18; });
+  seagulls.forEach(g => {
+    const flap = Math.sin(t * 9.5 + g.phase) * 0.58;
+    g.pL.rotation.z = flap;
+    g.pR.rotation.z = -flap;
+    g.mesh.position.x += g.vx * rawDt;
+    g.mesh.position.y += Math.sin(t * 2 + g.phase) * 0.015;
+    if (g.mesh.position.x > 34) g.mesh.position.x = -34;
+  });
+  for (let i = fireworks.length - 1; i >= 0; i--) {
+    const fw = fireworks[i];
+    fw.life -= rawDt;
+    if (fw.life <= 0) { slopeWorld.remove(fw.mesh); fireworks.splice(i, 1); continue; }
+    fw.vy -= 8.5 * rawDt;
+    fw.mesh.position.x += fw.vx * rawDt;
+    fw.mesh.position.y += fw.vy * rawDt;
+    fw.mesh.position.z += fw.vz * rawDt;
+    fw.mesh.material.opacity = Math.max(0, fw.life / fw.maxLife);
+  }
+
+  // 绣球花瓣随海风飘动
+  petals.forEach(p => {
+    p.mesh.position.x += (p.vx + Math.sin(t * 2 + p.phase) * 0.6) * rawDt;
+    p.mesh.position.y += p.vy * rawDt;
+    p.mesh.position.z += (state.phase === 'playing' ? state.speed * 0.35 : 5) * rawDt;
+    p.mesh.rotation.z += 2.2 * rawDt;
+    p.mesh.rotation.x += 1.4 * rawDt;
+    if (p.mesh.position.z > 8 || p.mesh.position.y < 0.1 || p.mesh.position.x > 13) {
+      p.mesh.position.set(-10 + Math.random() * 18, 5 + Math.random() * 5, -18 - Math.random() * 40);
+    }
+  });
+
+  // 飞上天的倒霉汽车更新！
+  for (let i = smashedCars.length - 1; i >= 0; i--) {
+    const s = smashedCars[i];
+    s.life -= rawDt;
+    if (s.life <= 0) { slopeWorld.remove(s.mesh); smashedCars.splice(i, 1); continue; }
+    s.vy -= 26 * rawDt;
+    s.mesh.position.x += s.vx * rawDt;
+    s.mesh.position.y += s.vy * rawDt;
+    s.mesh.position.z += s.vz * rawDt;
+    s.mesh.rotation.x += s.rx * rawDt;
+    s.mesh.rotation.z += s.rz * rawDt;
+  }
+
+  // 落地冲击波光环更新
+  for (let i = shockwaves.length - 1; i >= 0; i--) {
+    const sw = shockwaves[i];
+    sw.life -= rawDt;
+    if (sw.life <= 0) { slopeWorld.remove(sw.mesh); shockwaves.splice(i, 1); continue; }
+    const k = 1 - sw.life / sw.maxLife;
+    sw.mesh.scale.setScalar(1 + k * 2.6);
+    sw.mesh.material.opacity = (1 - k) * 0.72;
+  }
+
+  // 爆发粒子更新
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.life -= rawDt;
+    if (p.life <= 0) { slopeWorld.remove(p.mesh); particles.splice(i, 1); continue; }
+    p.vy -= 14 * rawDt;
+    p.mesh.position.x += p.vx * rawDt;
+    p.mesh.position.y += p.vy * rawDt;
+    p.mesh.position.z += p.vz * rawDt;
+    p.mesh.rotation.z += 8 * rawDt;
+    p.mesh.scale.setScalar(Math.max(0.01, p.life / p.maxLife));
+  }
+
+  // 开场/结算巡航画面：活生生的镰仓夏日海风坂！
+  if (state.phase !== 'playing') {
+    const cruise = state.phase === 'title' ? 14 : 3.5;
+    roadTex.offset.y -= cruise * rawDt * 0.095;
+    sceneryPool.forEach(o => {
+      o.position.z += cruise * rawDt;
+      if (o.position.z > 16) o.position.z -= SCENERY_SPAN;
+    });
+    const px = Math.sin(t * 0.9) * 0.85;
+    const cruiseLat = Math.cos(t * 0.9) * 0.85 * 0.9;
+    playerGroup.position.set(px, 0, 0);
+    skaterRig.root.visible = true;
+    updateSkaterRig(skaterRig, {
+      t, dt: rawDt, speed: cruise, latVel: cruiseLat * 5,
+      grounded: true, vy: 0, ducking: false, flipping: false, flipAngle: 0, boostActive: false, playing: false
+    });
+    playerShadow.position.set(px, 0.03, 0);
+    // 站在坡顶高位俯瞰大海全景！（竖屏自动拉宽视野）
+    const portrait = isMobilePortrait();
+    camera.fov += ((portrait ? 74 : 56) - camera.fov) * 0.1;
+    camera.updateProjectionMatrix();
+    camera.position.lerp(new THREE.Vector3(px * 0.5, portrait ? 4.8 : 4.3, portrait ? 10.4 : 8.4), 0.05);
+    camera.lookAt(0, 0.35, -26);
+    backdropEl.style.transform = `translate3d(${(-px * 6).toFixed(1)}px, 0px, 0) scale(1.03)`;
+    sfx.updateRoll(0, false, false);
+    renderer.render(scene, camera);
+    return;
+  }
+
+  if (state.hitStop > 0) {
+    state.hitStop -= rawDt;
+    renderer.render(scene, camera);
+    return;
+  }
+
+  // 子弹时间
+  if (shiftHeld && state.bulletEnergy > 2) {
+    state.bulletActive = true;
+    state.bulletEnergy = Math.max(0, state.bulletEnergy - 38 * rawDt);
+    if (state.bulletEnergy <= 0.5) state.bulletActive = false;
+  } else {
+    state.bulletActive = false;
+    state.bulletEnergy = Math.min(100, state.bulletEnergy + 8 * rawDt);
+  }
+  const dt = rawDt * (state.bulletActive ? 0.28 : 1.0);
+  state.elapsed += rawDt;
+
+  const progress = Math.min(1, state.dist / GOAL_DIST);
+  state.idleTime += rawDt;
+  // 真正「从慢到快」渐进曲线：起步 16 m/s (~30 km/h 悠闲好躲) -> 中段 32 -> 末段冲刺 50 (~92 km/h)！
+  const targetBase = 16 + Math.pow(progress, 0.88) * 34 + (state.evoLv - 1) * 1.4;
+  const speedBonus = (state.rocketTimer > 0 ? 18 : 0) + (state.goldenTimer > 0 ? 11 : 0) + (state.boostTimer > 0 ? 14 : 0) + (state.dashTimer > 0 ? 32 : 0);
+  if (state.dashTimer > 0) {
+    state.dashTimer = Math.max(0, state.dashTimer - rawDt);
+    if (Math.random() < rawDt * 30) spawnParticles(state.x, state.y + 0.9, 0.3, 0x38bdf8, 2, 2.6);
+  }
+  if (state.dashCd > 0) state.dashCd = Math.max(0, state.dashCd - rawDt);
+  if (state.boostTimer > 0) state.boostTimer = Math.max(0, state.boostTimer - dt);
+  if (state.magnetTimer > 0) state.magnetTimer = Math.max(0, state.magnetTimer - rawDt);
+  if (state.feverTimer > 0) state.feverTimer = Math.max(0, state.feverTimer - rawDt);
+  if (state.rocketTimer > 0) {
+    state.rocketTimer = Math.max(0, state.rocketTimer - rawDt);
+    if (Math.random() < rawDt * 4) {
+      const c = createGoldCoinEntity(5.3);
+      c.mesh.position.set(LANES[state.laneIdx], 0, -44);
+      slopeWorld.add(c.mesh);
+      activeEntities.push({ kind: 'coin', ...c, collected: false });
+    }
+    if (state.rocketTimer <= 0) {
+      state.invuln = 1.1;
+      popMessage('🪂 烟花落回路面，准备躲车！', '#bae6fd');
+    }
+  }
+  if (state.goldenTimer > 0) {
+    state.goldenTimer = Math.max(0, state.goldenTimer - rawDt);
+    if (Math.random() < rawDt * 18) spawnParticles(state.x, state.y + 0.8, 0.4, 0xfacc15, 2, 2.5);
+    if (state.goldenTimer <= 0) {
+      state.evoLv = 3;
+      state.coins = 60;
+      popMessage('✨ 黄金无敌结束 · 再吃金币继续变身！', '#fef08a');
+    }
+    updateEvolutionVisuals();
+  }
+  state.speed += (targetBase + speedBonus - state.speed) * Math.min(1, dt * 4.5);
+
+  const dz = state.speed * dt;
+  state.dist += dz;
+  state.score += Math.round(dz * 1.6);
+  roadTex.offset.y -= dz * 0.095;
+
+  // 3 大海滨动态风貌路段自动切换（① 昭和商店街 -> ② 碧海椰林风车线 -> ③ 橘子海黄昏祭典花火大会！）
+  const targetZone = state.dist < 750 ? 1 : (state.dist < 1500 ? 2 : 3);
+  if (targetZone !== state.zone) {
+    state.zone = targetZone;
+    if (targetZone === 2) {
+      elZoneName.textContent = '② 碧海椰林 · 风车海岸线';
+      popMessage('🌴 进入碧海椰林海岸线！右侧直面太平洋！', '#7dd3fc');
+    } else if (targetZone === 3) {
+      elZoneName.textContent = '③ 橘子海黄昏 · 夏日祭典花火';
+      applyTheme('sunset');
+      popMessage('🎆 进入橘子海祭典灯笼隧道 · 花火大会开场！', '#fdba74');
+    }
+  }
+  // 第 2 段右侧草坪变透明直接敞开相模湾蓝海！
+  grassVergeMatR.opacity += ((state.zone === 2 ? 0.0 : 1.0) - grassVergeMatR.opacity) * Math.min(1, rawDt * 3);
+  if (state.zone === 3) {
+    state.fireworkCd -= rawDt;
+    if (state.fireworkCd <= 0) {
+      spawnFireworkBurst();
+      state.fireworkCd = 0.75 + Math.random() * 0.75;
+    }
+  }
+
+  sceneryPool.forEach(o => {
+    o.position.z += dz;
+    if (o.position.z > 16) {
+      o.position.z -= SCENERY_SPAN;
+      // 滚到远端重新上场时，自动切换为当前路段的全新建筑/椰林/灯笼拱门！
+      o.userData.z1.visible = state.zone === 1;
+      o.userData.z2.visible = state.zone === 2;
+      o.userData.z3.visible = state.zone === 3;
+    }
+  });
+
+  // 1,000m 夏日海风金币彩虹雨高潮段 + 1,750m 终极冲刺提示！
+  if (!state.feverEventDone && state.dist >= 1000) {
+    state.feverEventDone = true;
+    sfx.win();
+    popMessage('🌈 1000m 海风金币彩虹雨狂欢！', '#fde047');
+    [0, 1, 2].forEach(l => spawnCoinArc(LANES[l], -48 - l * 5, 7, 1.5 + l * 0.5, 2.5));
+  }
+  if (!state.finalSprintDone && state.dist >= 1750) {
+    state.finalSprintDone = true;
+    sfx.boost();
+    popMessage('🏁 最后 450 米！终极俯冲海风码头！', '#7dd3fc');
+  }
+  if (state.bestScore > 0 && !state.newRecordShown && state.score > state.bestScore) {
+    state.newRecordShown = true;
+    popMessage('🏆 打破历史最高纪录！', '#fde047');
+  }
+
+  // 江之电横穿平交道口大事件（跳起飞跃电车顶奖励 +800！）
+  if (state.trainEvents.length > 0 && state.dist >= state.trainEvents[0]) {
+    state.trainEvents.shift();
+    state.trainActive = true;
+    state.trainLeapt = false;
+    state.trainZ = -102;
+    state.trainX = -46;
+    enodenMesh.visible = true;
+    sfx.crossingBell();
+    popMessage('🚃 江之电驶过海边道口！', '#bbf7d0');
+  }
+  if (state.trainActive) {
+    state.trainZ += dz;
+    state.trainX += 21 * dt;
+    enodenMesh.position.set(state.trainX, 2.75, state.trainZ);
+    if (!state.trainLeapt && Math.abs(state.trainZ) < 3.2 && Math.abs(state.trainX - state.x) < 12 && state.y > 2.2) {
+      state.trainLeapt = true;
+      addCombo(800, '🚃 飞跃江之电神操作！', '#fde047');
+      spawnParticles(state.x, state.y, 0, 0xfde047, 24, 7);
+    }
+    if (state.trainZ > 22 || state.trainX > 66) {
+      state.trainActive = false;
+      enodenMesh.visible = false;
+    }
+  }
+
+  // 终点牌坊与冲线
+  const remDist = GOAL_DIST - state.dist;
+  if (remDist < 138) {
+    finishGroup.visible = true;
+    finishGroup.position.z = -remDist;
+  }
+  if (remDist <= 0) {
+    finishGame(true);
+    renderer.render(scene, camera);
+    return;
+  }
+
+  state.spawnCursor -= dz;
+  if (state.spawnCursor <= 0) {
+    spawnWave(-122);
+    // 前期波次宽松好反应，后期越冲越紧凑刺激！
+    state.spawnCursor = Math.max(17, 29 - progress * 11);
+  }
+
+  // 主角切道与跳跃物理
+  const targetX = LANES[state.laneIdx];
+  const prevX = state.x;
+  state.x += (targetX - state.x) * Math.min(1, dt * 15);
+  const latVel = (state.x - prevX) / Math.max(0.001, dt);
+
+  if (state.grounded) {
+    state.coyoteTimer = 0.11;
+    state.jumpsLeft = state.evoLv >= 3 ? 2 : 1; // Lv.3 烈焰冲浪解锁二段跳！
+  } else {
+    state.coyoteTimer = Math.max(0, state.coyoteTimer - dt);
+  }
+  if (state.jumpBuffer > 0) state.jumpBuffer = Math.max(0, state.jumpBuffer - rawDt);
+
+  if (state.jumpBuffer > 0 && state.rocketTimer <= 0) {
+    if (state.coyoteTimer > 0) {
+      state.vy = 15.2;
+      state.grounded = false;
+      state.coyoteTimer = 0; state.jumpBuffer = 0; state.ducking = false;
+      state.jumpsLeft = Math.max(0, state.jumpsLeft - 1);
+      sfx.jump();
+      spawnParticles(state.x, 0.2, 0.3, 0x7dd3fc, 8, 3.4);
+    } else if (state.jumpsLeft > 0) {
+      // 🔥 Lv.3+ 空中二段跳！
+      state.vy = 14.8;
+      state.jumpsLeft = 0;
+      state.jumpBuffer = 0;
+      state.flipping = true; state.flipAngle = 0;
+      sfx.roofBounce(2);
+      spawnParticles(state.x, state.y + 0.1, 0.2, 0xf97316, 14, 5.2);
+      popMessage('🔥 烈焰二段跳！', '#fdba74');
+    }
+  }
+
+  const prevY = state.y;
+  if (state.rocketTimer > 0) {
+    // 🚀 烟花火箭喷射巡航在 5.2 米高空！
+    state.y += (5.2 - state.y) * Math.min(1, rawDt * 8);
+    state.vy = 0;
+    state.grounded = false;
+    if (Math.random() < rawDt * 26) spawnParticles(state.x, state.y + 0.5, 0.5, Math.random() > 0.5 ? 0xf97316 : 0xfde047, 2, 2.8);
+  } else if (!state.grounded) {
+    state.vy -= 36 * dt;
+    state.y += state.vy * dt;
+    if (state.y <= 0) {
+      state.y = 0; state.vy = 0; state.grounded = true;
+      state.flipping = false; state.flipAngle = 0;
+      spawnParticles(state.x, 0.12, 0.2, 0xfef08a, 6, 2.6);
+      spawnShockwave(state.x, 0, 0, state.goldenTimer > 0 ? 0xfacc15 : 0xe0f2fe);
+    }
+  }
+
+  if (state.flipping) {
+    state.flipAngle += dt * Math.PI * 3.8;
+    if (state.flipAngle >= Math.PI * 2) { state.flipAngle = 0; state.flipping = false; }
+  }
+
+  // 驱动真 3D 赛璐璐骨骼角色动画 + 无敌闪烁
+  if (state.invuln > 0) {
+    state.invuln -= rawDt;
+    skaterRig.root.visible = Math.floor(state.invuln * 18) % 2 === 0;
+  } else {
+    skaterRig.root.visible = true;
+  }
+
+  if (state.combo > 0) {
+    state.comboTimer -= dt;
+    if (state.comboTimer <= 0) { state.combo = 0; elCombo.classList.remove('show'); }
+  }
+
+  playerGroup.position.set(state.x, state.y, 0);
+  updateSkaterRig(skaterRig, {
+    t, dt, speed: state.speed, latVel,
+    grounded: state.grounded, vy: state.vy, ducking: state.ducking,
+    flipping: state.flipping, flipAngle: state.flipAngle,
+    boostActive: state.boostTimer > 0, playing: true
+  });
+
+  playerShadow.position.set(state.x, 0.03, 0);
+  const shS = Math.max(0.42, 1 - state.y * 0.11);
+  playerShadow.scale.setScalar(shS);
+  playerShadow.material.opacity = 0.85 * shS;
+
+  // 更新滑板双轨动态风迹丝带
+  trailPoints.forEach(pt => { pt.z += dz; });
+  trailPoints.unshift({ x: state.x, y: state.y + 0.12, z: 0.45 });
+  if (trailPoints.length > TRAIL_MAX) trailPoints.pop();
+  if (trailPoints.length >= 2) {
+    trailMatL.color.setHex(state.goldenTimer > 0 ? 0xfacc15 : (state.evoLv >= 3 ? 0xf97316 : (state.boostTimer > 0 ? 0x38bdf8 : 0xe0f2fe)));
+    trailLineL.geometry.dispose();
+    trailLineR.geometry.dispose();
+    trailLineL.geometry = new THREE.BufferGeometry().setFromPoints(trailPoints.map(p => new THREE.Vector3(p.x - 0.34, p.y, p.z)));
+    trailLineR.geometry = new THREE.BufferGeometry().setFromPoints(trailPoints.map(p => new THREE.Vector3(p.x + 0.34, p.y, p.z)));
+  }
+
+  // 进化旋转光环 & 护盾微动
+  if (skaterRig.evoAura.visible) skaterRig.auraRing.rotation.z += rawDt * 4.5;
+  if (skaterRig.shieldBubble.visible) skaterRig.shieldBubble.rotation.y += rawDt * 2.2;
+  if (skaterRig.jetFlames.visible) skaterRig.jetFlames.scale.set(1, 0.85 + Math.sin(t * 42) * 0.28, 1);
+
+  // 实体碰撞与互动（磁铁吸金 + 道具 + 跳台 + 踩爆沙滩球 + 黄金撞飞汽车！）
+  const pHalfW = 0.60;
+  const pHeight = state.ducking ? 1.15 : 2.35;
+  const magnetRange = state.magnetTimer > 0 ? 11.5 : (state.evoLv >= 2 ? 4.8 : 0);
+
+  for (let i = activeEntities.length - 1; i >= 0; i--) {
+    const e = activeEntities[i];
+    const relSpeed = (e.kind === 'car' || e.kind === 'ball') ? (state.speed - e.speed) : state.speed;
+    e.mesh.position.z += relSpeed * dt;
+
+    if (e.kind === 'car') {
+      e.sprite.position.y = (e.isBus ? 1.42 : 1.18) + Math.sin(t * 14 + e.bobSeed) * 0.032;
+      // 中后期变道车：在前方 56m 处先闪 1 秒橙色转向灯预警，到 34m 平滑变道！
+      if (e.shiftDir) {
+        const cz = e.mesh.position.z;
+        const blinkOn = Math.floor(t * 10) % 2 === 0;
+        if (cz > -58 && cz < -12) {
+          e.blinkerL.visible = e.shiftDir < 0 && blinkOn;
+          e.blinkerR.visible = e.shiftDir > 0 && blinkOn;
+        } else {
+          e.blinkerL.visible = false; e.blinkerR.visible = false;
+        }
+        if (cz > -34 && !e.shifted) {
+          e.shifted = true;
+          e.lane = Math.max(0, Math.min(2, e.lane + e.shiftDir));
+          e.targetX = LANES[e.lane];
+        }
+        e.mesh.position.x += (e.targetX - e.mesh.position.x) * Math.min(1, dt * 4.2);
+      }
+    } else if (e.kind === 'ball') {
+      e.ball.rotation.x += 9 * dt;
+      e.ball.position.y = 0.95 + Math.abs(Math.sin(t * 5.2 + e.phase)) * 0.85;
+    } else if (e.kind === 'coin') {
+      e.spinMesh.rotation.y += 4.6 * dt;
+      // 🧲 磁铁吸金 + 跳跃时柔和微磁吸，绝不看着碰到却漏吃！
+      const effMag = Math.max(magnetRange, !state.grounded ? 2.1 : 0);
+      if (effMag > 0 && e.mesh.position.z > -16 && e.mesh.position.z < 4) {
+        const dMag = Math.hypot(state.x - e.mesh.position.x, e.mesh.position.z);
+        if (dMag < effMag) {
+          e.mesh.position.x += (state.x - e.mesh.position.x) * Math.min(1, rawDt * 15);
+          e.spinMesh.position.y += ((state.y + 1.2) - e.spinMesh.position.y) * Math.min(1, rawDt * 15);
+          e.mesh.position.z += (0 - e.mesh.position.z) * Math.min(1, rawDt * 15);
+        }
+      }
+    } else if (e.kind === 'powerup') {
+      e.mesh.position.y = 1.55 + Math.sin(t * 4.5 + i) * 0.22;
+      e.mesh.rotation.z = Math.sin(t * 3 + i) * 0.1;
+    }
+
+    const ez = e.mesh.position.z, ex = e.mesh.position.x;
+    if (ez > 15) { slopeWorld.remove(e.mesh); activeEntities.splice(i, 1); continue; }
+
+    const dx = Math.abs(state.x - ex);
+    const zOverlap = Math.abs(ez) < (e.l * 0.5 + 0.55);
+
+    // 🪙 吃金币（精准高度检测 + 强视觉金环爆发！）
+    if (e.kind === 'coin' && !e.collected) {
+      const cy = e.spinMesh.position.y;
+      const dy = Math.abs((state.y + pHeight * 0.52) - cy);
+      if (dx < 1.55 && Math.abs(ez) < 1.65 && dy < 1.85) {
+        e.collected = true; slopeWorld.remove(e.mesh); activeEntities.splice(i, 1);
+        sfx.coin(); collectCoin(1);
+        spawnShockwave(ex, Math.max(0.05, cy - 0.5), ez, 0xfde047);
+        spawnParticles(ex, cy, ez, 0xfde047, 10, 4.4);
+        continue;
+      }
+    }
+
+    // 🎢 滑板铁杆喷火花滑行（Grind Rail！）
+    if (e.kind === 'rail') {
+      const onRailZ = Math.abs(ez) < e.l * 0.5;
+      const onRailX = dx < 1.05;
+      if (onRailZ && onRailX && state.y >= e.h - 0.55 && state.y <= e.h + 0.95 && state.vy <= 3.5 && state.rocketTimer <= 0) {
+        state.y = e.h;
+        state.vy = 0;
+        state.grounded = true;
+        state.grinding = true;
+        state.jumpsLeft = state.evoLv >= 3 ? 2 : 1;
+        state.grindSparkAcc += rawDt;
+        if (!e.grided) {
+          e.grided = true;
+          state.grindCount++;
+          progressMission('grind', 1);
+          addCombo(240, '🎢 铁杆狂飙喷火花！', '#fef08a');
+        }
+        if (state.grindSparkAcc > 0.08) {
+          state.grindSparkAcc = 0;
+          state.score += 35;
+          sfx.tone(720 + Math.random() * 260, 0.06, 'sawtooth', 0.035);
+          spawnParticles(state.x, e.h, 0.3, Math.random() > 0.5 ? 0xfacc15 : 0xf97316, 4, 4.2);
+        }
+      }
+    }
+
+    // 🎁 吃神秘道具（磁铁 / 护盾 / 烟花火箭 / 冰镇西瓜）
+    if (e.kind === 'powerup' && !e.collected) {
+      const dy = Math.abs((state.y + pHeight * 0.5) - e.mesh.position.y);
+      if (dx < 1.55 && Math.abs(ez) < 1.65 && dy < 1.9) {
+        e.collected = true; slopeWorld.remove(e.mesh); activeEntities.splice(i, 1);
+        sfx.boost();
+        spawnParticles(ex, e.mesh.position.y, ez, POWERUP_META[e.ptype].hex, 18, 6);
+        if (e.ptype === 'magnet') {
+          state.magnetTimer = 6.0;
+          popMessage('🧲 超级磁铁！6 秒狂吸金币！', '#7dd3fc');
+        } else if (e.ptype === 'shield') {
+          state.hasShield = true;
+          updateHeartsUI();
+          popMessage('🫧 获得海泡护盾！唯一保命神装！', '#a5f3fc');
+        } else if (e.ptype === 'rocket') {
+          state.rocketTimer = 2.8;
+          state.flipping = false; state.ducking = false;
+          popMessage('🚀 烟花喷射 2.8 秒！飞跃车阵！', '#fda4af');
+        } else if (e.ptype === 'melon') {
+          state.score += 500;
+          state.dashCd = 0;
+          state.feverTimer = 6.0;
+          state.bulletEnergy = 100;
+          popMessage('🍉 冰镇西瓜！冲刺重置 + 双倍狂热！', '#86efac');
+        }
+        updateEvolutionVisuals();
+        continue;
+      }
+    }
+
+    // 🛹 飞跃大跳台（踩上直接 7 米高空起飞 + 空翻！）
+    if (e.kind === 'ramp' && !e.used && state.y < 1.2 && dx < 1.45 && Math.abs(ez) < e.l * 0.5) {
+      e.used = true;
+      state.vy = 20.6; state.grounded = false; state.flipping = true; state.flipAngle = 0;
+      state.jumpsLeft = state.evoLv >= 3 ? 1 : 0;
+      sfx.roofBounce(3);
+      addCombo(220, '🛹 飞跃跳台大腾空！', '#fde047');
+      spawnParticles(state.x, 0.8, 0, 0xf59e0b, 16, 6);
+    }
+
+    // ⚡ 加速带
+    if (e.kind === 'boost' && !e.used && state.y < 0.5 && dx < 1.4 && Math.abs(ez) < e.l * 0.5) {
+      e.used = true; state.boostTimer = 2.4; state.bulletEnergy = Math.min(100, state.bulletEnergy + 20);
+      sfx.boost(); addCombo(180, '⚡ 海风加速！', '#7dd3fc');
+      spawnParticles(state.x, 0.3, 0, 0x38bdf8, 14, 5);
+    }
+
+    // 🏐 滚动沙滩大球（踩爆爆 5 金币 / 黄金或冲刺撞飞 / 否则一碰即死！）
+    if (e.kind === 'ball' && !e.hit && zOverlap && dx < 1.45) {
+      if (state.goldenTimer > 0 || state.dashTimer > 0) {
+        e.hit = true; activeEntities.splice(i, 1);
+        smashEntityToSky(e, state.dashTimer > 0 ? '💨 冲刺踢爆沙滩球！' : '👑 黄金踢爆沙滩球！');
+        continue;
+      } else if (state.y >= 0.85) {
+        e.hit = true; slopeWorld.remove(e.mesh); activeEntities.splice(i, 1);
+        state.vy = 15.6; state.grounded = false; state.flipping = true; state.flipAngle = 0;
+        sfx.roofBounce(2); collectCoin(5);
+        addCombo(240, '🏐 凌空踩爆沙滩球！+5金币', '#fde047');
+        spawnParticles(ex, 1.2, ez, 0xf43f5e, 18, 6.5);
+        continue;
+      } else if (state.invuln <= 0 && state.rocketTimer <= 0) {
+        e.hit = true; handleCrash();
+      }
+    }
+
+    // 🏮 限高横杆
+    if (e.kind === 'gate' && !e.passed && zOverlap && dx < (e.w * 0.5 + pHalfW - 0.15)) {
+      if (state.goldenTimer > 0 || state.dashTimer > 0) {
+        e.passed = true; activeEntities.splice(i, 1);
+        smashEntityToSky(e, state.dashTimer > 0 ? '💨 冲刺撞碎限高杆！' : '👑 黄金硬拆限高杆！');
+        continue;
+      } else if (state.ducking || state.y > 2.4 || state.rocketTimer > 0) {
+        e.passed = true; state.bulletEnergy = Math.min(100, state.bulletEnergy + 18);
+        addCombo(150, state.ducking ? '💨 贴地钻杆！' : '🦅 飞跃灯笼杆！', '#a7f3d0');
+        sfx.nearMiss();
+      } else if (state.invuln <= 0) {
+        e.passed = true; handleCrash();
+      }
+    }
+
+    // 🚗 复古汽车与冲浪小巴（黄金态/冲刺态直接撞飞！普通态跳车顶 360° 连跳，碰车尾一击翻车！）
+    if (e.kind === 'car') {
+      const hitX = dx < (e.w * 0.5 + pHalfW - 0.14);
+      if (zOverlap && hitX) {
+        if ((state.goldenTimer > 0 || state.dashTimer > 0) && state.y < e.h + 0.6) {
+          activeEntities.splice(i, 1);
+          smashEntityToSky(e, state.dashTimer > 0 ? '💨 海风冲刺撞飞汽车！' : '💥 黄金滑神撞飞汽车！');
+          continue;
+        }
+        const roofY = e.h;
+        const onRoof = !state.grounded && (prevY >= roofY - 0.65 || state.y >= roofY - 0.45) && state.vy <= 4.5 && state.rocketTimer <= 0;
+        if (onRoof && !e.bounced) {
+          e.bounced = true;
+          state.y = roofY + 0.08; state.vy = 16.8; state.grounded = false;
+          state.jumpsLeft = state.evoLv >= 3 ? 1 : 0;
+          state.flipping = true; state.flipAngle = 0; state.roofCount++;
+          progressMission('roof', 1);
+          state.hitStop = 0.042; state.shake = 0.24;
+          state.bulletEnergy = Math.min(100, state.bulletEnergy + 30);
+          sfx.roofBounce(state.combo + 1);
+          addCombo(260, '🛹 车顶空翻连跳！', '#fde047');
+          spawnParticles(state.x, roofY + 0.2, 0, 0xfde047, 16, 5.5);
+        } else if (state.y < roofY - 0.42 && state.invuln <= 0 && state.rocketTimer <= 0 && !e.bounced) {
+          e.bounced = true; handleCrash();
+        }
+      } else if (!e.nearMissed && !e.bounced && ez > 0.6 && ez < 3.5 && dx < (e.w * 0.5 + 1.45) && dx > (e.w * 0.5 + 0.42)) {
+        e.nearMissed = true; state.bulletEnergy = Math.min(100, state.bulletEnergy + 22);
+        state.dashCd = Math.max(0, state.dashCd - 1.0); // 丝血擦车大幅减冲刺冷却！
+        sfx.nearMiss(); addCombo(120, '✨ 丝血擦车！冲刺冷却-1s', '#bae6fd');
+      }
+    }
+  }
+
+  // 离开铁杆自动滑落腾空
+  if (state.grinding) {
+    const stillOn = activeEntities.some(e => e.kind === 'rail' && Math.abs(e.mesh.position.z) < e.l * 0.5 && Math.abs(state.x - e.mesh.position.x) < 1.15);
+    if (!stillOn) {
+      state.grinding = false;
+      state.grounded = false;
+      state.vy = 8.5; // 滑出铁杆尽头帅气小跳收尾！
+    }
+  }
+
+  // 刷新冲刺按钮冷却文字
+  if (state.dashCd > 0) {
+    elDashBtn.textContent = `💨 ${state.dashCd.toFixed(1)}s`;
+    elDashBtn.classList.add('cooling');
+  } else {
+    elDashBtn.textContent = '💨 冲刺撞飞 [F]';
+    elDashBtn.classList.remove('cooling');
+  }
+
+  // 相机跟随 + 海天远景视差（手机竖屏自动拓宽 FOV 与视距，三车道全入画！）
+  const portrait = isMobilePortrait();
+  const baseFov = portrait ? 72 : 56;
+  const targetFov = state.bulletActive ? (baseFov - 9) : (state.boostTimer > 0 ? (baseFov + 11) : baseFov + progress * 4);
+  camera.fov += (targetFov - camera.fov) * Math.min(1, rawDt * 8);
+  camera.updateProjectionMatrix();
+
+  const sxShake = state.shake > 0 ? (Math.random() - 0.5) * state.shake : 0;
+  const syShake = state.shake > 0 ? (Math.random() - 0.5) * state.shake : 0;
+  state.shake = Math.max(0, state.shake - rawDt * 1.4);
+
+  const zBase = portrait ? 10.0 : 8.1;
+  camera.position.x += (state.x * (portrait ? 0.68 : 0.58) + sxShake - camera.position.x) * Math.min(1, rawDt * 10);
+  camera.position.y += ((portrait ? 4.65 : 4.15) + state.y * 0.44 + syShake - camera.position.y) * Math.min(1, rawDt * 8);
+  camera.position.z += ((state.bulletActive ? zBase - 1.3 : zBase) - camera.position.z) * Math.min(1, rawDt * 8);
+  camera.lookAt(state.x * 0.32, 0.3 + state.y * 0.28, -26);
+
+  const bgShiftX = -state.x * 6.5;
+  const bgScale = 1.03 + progress * 0.08 + (state.bulletActive ? 0.03 : 0);
+  backdropEl.style.transform = `translate3d(${bgShiftX.toFixed(1)}px, ${(progress * 10).toFixed(1)}px, 0) scale(${bgScale.toFixed(3)})`;
+
+  // HUD 更新
+  elSpeed.textContent = Math.round(state.speed * 1.85);
+  elScore.textContent = state.score.toLocaleString();
+  elDistLeft.textContent = `距海风码头 ${Math.max(0, Math.ceil(remDist))}m`;
+  elProgFill.style.width = `${Math.min(100, progress * 100).toFixed(1)}%`;
+  elBtFill.style.width = `${state.bulletEnergy.toFixed(1)}%`;
+  elBtPct.textContent = `${Math.round(state.bulletEnergy)}%`;
+  elVignette.classList.toggle('active', state.bulletActive);
+  elSpeedLines.classList.toggle('active', (state.boostTimer > 0 || state.rocketTimer > 0 || state.goldenTimer > 0) && !state.bulletActive);
+  sfx.updateRoll((state.speed - 14) / 36, state.grounded, state.bulletActive, true, state.goldenTimer > 0);
+
+  // 刷新活跃道具 Buff 倒计时栏
+  const buffs = [];
+  if (state.goldenTimer > 0) buffs.push(`👑 黄金无敌撞飞 ${state.goldenTimer.toFixed(1)}s`);
+  if (state.rocketTimer > 0) buffs.push(`🚀 烟花喷射 ${state.rocketTimer.toFixed(1)}s`);
+  if (state.magnetTimer > 0) buffs.push(`🧲 超级磁铁 ${state.magnetTimer.toFixed(1)}s`);
+  if (state.feverTimer > 0) buffs.push(`🍉 双倍狂热 ${state.feverTimer.toFixed(1)}s`);
+  if (state.hasShield) buffs.push(`🫧 海泡护盾生效中`);
+  const buffHTML = buffs.map(b => `<div class="buff-pill">${b}</div>`).join('');
+  if (elBuffBar.innerHTML !== buffHTML) elBuffBar.innerHTML = buffHTML;
+
+  renderer.render(scene, camera);
+}
+
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
