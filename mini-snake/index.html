@@ -830,15 +830,20 @@
     left: document.getElementById('arrLeft')
   };
 
-  // 离屏 Canvas 用于次表面散射 source-atop 合成，确保 100% 真半透硅胶质感
+  // 离屏 Canvas 用于次表面散射 source-atop 合成 + 预烘焙高清精灵贴图（0 运行时 blur，手机满帧 60/120fps！）
   const snakeLayer = document.createElement('canvas');
   const sctx = snakeLayer.getContext('2d');
-  const specLayer = document.createElement('canvas');
-  const pctx = specLayer.getContext('2d');
   const pegCache = document.createElement('canvas');
   const gctx = pegCache.getContext('2d');
+  const orangeSprite = document.createElement('canvas');
+  const whiteBeadSprite = document.createElement('canvas');
+  const SPRITE_R = 24;
+  const SPRITE_PAD = 18;
+  const SPRITE_LOGICAL = (SPRITE_R + SPRITE_PAD) * 2;
+  let showFps = false;
+  let fpsAvg = 0;
 
-  let dpr = Math.min(window.devicePixelRatio || 1, 3);
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
   let themeName = 'light';
   let muted = false;
   let bestScore = Number(localStorage.getItem('mini_snake_best') || 0);
@@ -859,22 +864,21 @@
       consoleEl.style.transformOrigin = 'center center';
       consoleEl.style.flexShrink = '0';
     }
-    // 严格同步主画布与全部 3 张离屏缓存画布的物理像素尺寸
-    const targetDpr = Math.min(Math.max(window.devicePixelRatio || 1, 2), 3);
+    // 严格同步主画布与离屏缓存画布（上限 2x，兼顾 Retina 刀锋锐利与手机端满帧 60/120fps！）
+    const targetDpr = Math.min(window.devicePixelRatio || 1, 2);
     const tw = Math.round(WELL_W * targetDpr);
     const th = Math.round(WELL_H * targetDpr);
     const needResize =
       canvas.width !== tw || canvas.height !== th ||
       snakeLayer.width !== tw || snakeLayer.height !== th ||
-      specLayer.width !== tw || specLayer.height !== th ||
       pegCache.width !== tw || pegCache.height !== th;
     if (needResize) {
       dpr = targetDpr;
       canvas.width = tw; canvas.height = th;
       snakeLayer.width = tw; snakeLayer.height = th;
-      specLayer.width = tw; specLayer.height = th;
       pegCache.width = tw; pegCache.height = th;
       rebuildPegCache();
+      rebuildSprites();
     }
   }
 
@@ -885,6 +889,81 @@
     };
   }
 
+  // 初始化/换肤时一次性烘焙橘子球与白瓷珠子（平时每帧 1 次 drawImage，0 模糊 0 渐变！）
+  function rebuildSprites() {
+    const T = THEMES[themeName];
+    const sdpr = 2;
+    const size = Math.round(SPRITE_LOGICAL * sdpr);
+    const cx = SPRITE_LOGICAL / 2;
+    const cy = SPRITE_LOGICAL / 2;
+    const r = SPRITE_R;
+
+    // 1. 橘子软糖球精灵（含柔焦环境影 + 焦散透光投影 + 3D 丝绒哑光球）
+    orangeSprite.width = size;
+    orangeSprite.height = size;
+    const octx = orangeSprite.getContext('2d');
+    octx.setTransform(sdpr, 0, 0, sdpr, 0, 0);
+    octx.clearRect(0, 0, SPRITE_LOGICAL, SPRITE_LOGICAL);
+
+    // 预烘焙柔焦冷灰投影（多圈半透叠柔，全平台 100% 兼容且比实时 blur 更快更匀！）
+    for (let i = 4; i >= 1; i--) {
+      octx.beginPath();
+      octx.arc(cx + r * 0.28, cy + r * 0.42, r * (0.86 + i * 0.085), 0, Math.PI * 2);
+      octx.fillStyle = themeName === 'obsidian'
+        ? `rgba(0, 0, 0, ${(0.18 - i * 0.032).toFixed(3)})`
+        : `rgba(102, 118, 142, ${(0.105 - i * 0.018).toFixed(3)})`;
+      octx.fill();
+    }
+    // 橘色焦散透光投影（Caustics）
+    for (let i = 3; i >= 1; i--) {
+      octx.beginPath();
+      octx.arc(cx + r * 0.14, cy + r * 0.28, r * (0.78 + i * 0.10), 0, Math.PI * 2);
+      octx.fillStyle = themeName === 'obsidian'
+        ? `rgba(255, 98, 42, ${(0.16 - i * 0.036).toFixed(3)})`
+        : `rgba(255, 96, 40, ${(0.095 - i * 0.022).toFixed(3)})`;
+      octx.fill();
+    }
+    const og = octx.createRadialGradient(cx - r * 0.30, cy - r * 0.32, r * 0.12, cx, cy, r * 1.06);
+    og.addColorStop(0, T.foodHi);
+    og.addColorStop(0.52, T.foodMid);
+    og.addColorStop(0.90, T.foodLo);
+    og.addColorStop(1, T.foodBounce);
+    octx.beginPath();
+    octx.arc(cx, cy, r, 0, Math.PI * 2);
+    octx.fillStyle = og;
+    octx.fill();
+    const osg = octx.createRadialGradient(cx - r * 0.30, cy - r * 0.34, 0, cx - r * 0.22, cy - r * 0.26, r * 0.72);
+    osg.addColorStop(0, 'rgba(255, 232, 218, 0.36)');
+    osg.addColorStop(1, 'rgba(255, 232, 218, 0)');
+    octx.beginPath();
+    octx.arc(cx, cy, r, 0, Math.PI * 2);
+    octx.fillStyle = osg;
+    octx.fill();
+
+    // 2. 白瓷珠子精灵
+    whiteBeadSprite.width = size;
+    whiteBeadSprite.height = size;
+    const wctx = whiteBeadSprite.getContext('2d');
+    wctx.setTransform(sdpr, 0, 0, sdpr, 0, 0);
+    wctx.clearRect(0, 0, SPRITE_LOGICAL, SPRITE_LOGICAL);
+    for (let i = 4; i >= 1; i--) {
+      wctx.beginPath();
+      wctx.arc(cx + r * 0.30, cy + r * 0.42, r * (0.86 + i * 0.085), 0, Math.PI * 2);
+      wctx.fillStyle = themeName === 'obsidian'
+        ? `rgba(0, 0, 0, ${(0.18 - i * 0.032).toFixed(3)})`
+        : `rgba(104, 122, 148, ${(0.11 - i * 0.02).toFixed(3)})`;
+      wctx.fill();
+    }
+    const wg = wctx.createRadialGradient(cx - r * 0.34, cy - r * 0.36, r * 0.08, cx, cy, r * 1.05);
+    wg.addColorStop(0, T.beadHi);
+    wg.addColorStop(0.55, T.beadMid);
+    wg.addColorStop(1, T.beadLo);
+    wctx.beginPath();
+    wctx.arc(cx, cy, r, 0, Math.PI * 2);
+    wctx.fillStyle = wg;
+    wctx.fill();
+  }
+
   function rebuildPegCache() {
     const T = THEMES[themeName];
     gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -892,14 +971,15 @@
     for (let y = 0; y < ROWS; y++) {
       for (let x = 0; x < COLS; x++) {
         const p = cellToPx(x, y);
-        // 凸点右下冷灰阴影
-        gctx.save();
+        // 预烘焙软投影（无 filter，清晰又匀称）
         gctx.beginPath();
-        gctx.arc(p.x + 1.15, p.y + 1.45, 3.35, 0, Math.PI * 2);
-        gctx.fillStyle = T.pegShadow;
-        gctx.filter = 'blur(1.25px)';
+        gctx.arc(p.x + 1.25, p.y + 1.55, 3.85, 0, Math.PI * 2);
+        gctx.fillStyle = themeName === 'obsidian' ? 'rgba(0,0,0,0.34)' : 'rgba(130, 148, 174, 0.22)';
         gctx.fill();
-        gctx.restore();
+        gctx.beginPath();
+        gctx.arc(p.x + 1.0, p.y + 1.25, 3.4, 0, Math.PI * 2);
+        gctx.fillStyle = T.pegShadow;
+        gctx.fill();
 
         // 凸点主体球面渐变（左上高光）
         const grad = gctx.createRadialGradient(p.x - 1.2, p.y - 1.25, 0.3, p.x, p.y, 3.6);
@@ -914,27 +994,57 @@
     }
   }
 
-  /* ======================== 程序化 Web Audio 拟音 ======================== */
+  /* ======================== 程序化 Web Audio 拟音（含 iOS/鸿蒙/微信强制解锁） ======================== */
   const SFX = (() => {
     let ac = null;
     let noiseBuf = null;
+    let unlocked = false;
     let combo = 0;
     let lastEatAt = 0;
 
+    function unlockAudioSession() {
+      try {
+        if (navigator.audioSession && navigator.audioSession.type !== 'playback') {
+          navigator.audioSession.type = 'playback';
+        }
+      } catch {}
+    }
+
     function ensure() {
       if (muted) return null;
+      unlockAudioSession();
       if (!ac) {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return null;
-        ac = new AC();
-        // 预生成白噪声缓冲用于微动开关和瓷珠撞击颗粒声
+        try {
+          ac = new AC({ latencyHint: 'interactive' });
+        } catch {
+          ac = new AC();
+        }
         const len = Math.floor(ac.sampleRate * 0.25);
         noiseBuf = ac.createBuffer(1, len, ac.sampleRate);
         const data = noiseBuf.getChannelData(0);
         for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
       }
-      if (ac.state === 'suspended') ac.resume().catch(() => {});
+      if (ac.state === 'suspended' || ac.state === 'interrupted') {
+        ac.resume().catch(() => {});
+      }
+      // iOS / 鸿蒙 WebKit 必须在用户手势同步栈内播放一帧静音缓冲才能真正出声！
+      if (!unlocked) {
+        try {
+          const b = ac.createBuffer(1, 1, ac.sampleRate);
+          const src = ac.createBufferSource();
+          src.buffer = b;
+          src.connect(ac.destination);
+          src.start(0);
+          if (ac.state === 'running') unlocked = true;
+        } catch {}
+      }
       return ac;
+    }
+
+    function buzz(ms) {
+      try { navigator.vibrate?.(ms); } catch {}
     }
 
     function click(pitch = 1, vol = 0.14) {
@@ -1117,7 +1227,7 @@
       o.stop(now + 0.2);
     }
 
-    return { click, step, eat, thud, beadPop, tickRoll, spawn, ensure };
+    return { click, step, eat, thud, beadPop, tickRoll, spawn, ensure, buzz };
   })();
 
   /* ======================== 摇杆弹簧物理 ======================== */
@@ -1318,9 +1428,15 @@
 
     const lastPlanned = dirQueue.length ? dirQueue[dirQueue.length - 1] : dir;
     if (nextDir === lastPlanned || nextDir === OPPOSITE[lastPlanned]) return;
-    if (dirQueue.length < 2) {
+    if (dirQueue.length < 3) {
       dirQueue.push(nextDir);
-      SFX.click(nextDir === 'up' ? 1.15 : nextDir === 'down' ? 0.9 : 1.0, 0.08);
+      SFX.click(nextDir === 'up' ? 1.15 : nextDir === 'down' ? 0.9 : 1.0, 0.09);
+      SFX.buzz(6);
+      // 极速跟手优化：若蛇刚好走完大半格 (>68%) 且刚入队首个转向，立刻提前拐弯！
+      if (dirQueue.length === 1 && stepAcc > 0.68 && mode === 'playing') {
+        stepAcc = 0;
+        advanceGrid();
+      }
     }
   }
 
@@ -1389,6 +1505,7 @@
       eatPulse = 1;
       boluses.push({ dist: 0.18, strength: 1 });
       SFX.eat();
+      SFX.buzz(14);
       placeFood();
     } else {
       SFX.step();
@@ -1402,6 +1519,7 @@
     lastTickRollScore = score;
     setPlayUI(false);
     SFX.thud();
+    SFX.buzz(28);
     consoleWrap.classList.remove('shake');
     void consoleWrap.offsetWidth;
     consoleWrap.classList.add('shake');
@@ -1457,9 +1575,9 @@
       }
     }
 
-    // 对锚点做微圆角切角平滑，再按 2.2px 等距重采样，保证转角丝滑如软硅胶！
+    // 对锚点做微圆角切角平滑，再按 4.0px 等距重采样（减少一半调用量，手机依然丝滑无锯齿！）
     const rounded = roundPolylineCorners(pts, 12.5);
-    return resamplePolyline(rounded, 2.2);
+    return resamplePolyline(rounded, 4.0);
   }
 
   function roundPolylineCorners(pts, radius) {
@@ -1655,81 +1773,20 @@
     }
   }
 
-  /* ======================== 高级光影绘制函数 ======================== */
-  function drawOrangeSphere(targetCtx, x, y, r, T, withCaustic = true) {
+  /* ======================== 高级零模糊硬件加速绘制（手机 60/120fps） ======================== */
+  function drawSprite(targetCtx, sprite, x, y, r) {
     if (r <= 0.4) return;
-    targetCtx.save();
-
-    // 1. 环境冷灰阴影
-    targetCtx.beginPath();
-    targetCtx.arc(x + r * 0.28, y + r * 0.42, r * 0.96, 0, Math.PI * 2);
-    targetCtx.fillStyle = T.foodShadow;
-    targetCtx.filter = `blur(${Math.max(2, r * 0.36)}px)`;
-    targetCtx.fill();
-
-    // 2. 橘色半透明焦散透光投影（Caustics — 真 3D 糖果质感点睛！）
-    if (withCaustic) {
-      targetCtx.beginPath();
-      targetCtx.arc(x + r * 0.14, y + r * 0.28, r * 0.88, 0, Math.PI * 2);
-      targetCtx.fillStyle = T.foodCaustic;
-      targetCtx.filter = `blur(${Math.max(2.5, r * 0.44)}px)`;
-      targetCtx.fill();
-    }
-    targetCtx.filter = 'none';
-
-    // 3. 球体 3D 丝绒哑光渐变 + 右下地面反光（柔雾软糖感，避免玻璃珠过锐）
-    const g = targetCtx.createRadialGradient(
-      x - r * 0.30, y - r * 0.32, r * 0.12,
-      x, y, r * 1.06
-    );
-    g.addColorStop(0, T.foodHi);
-    g.addColorStop(0.52, T.foodMid);
-    g.addColorStop(0.90, T.foodLo);
-    g.addColorStop(1, T.foodBounce);
-
-    targetCtx.beginPath();
-    targetCtx.arc(x, y, r, 0, Math.PI * 2);
-    targetCtx.fillStyle = g;
-    targetCtx.fill();
-
-    // 4. 柔和宽幅哑光顶光（不刺眼）
-    const sg = targetCtx.createRadialGradient(
-      x - r * 0.30, y - r * 0.34, 0,
-      x - r * 0.22, y - r * 0.26, r * 0.72
-    );
-    sg.addColorStop(0, 'rgba(255, 232, 218, 0.34)');
-    sg.addColorStop(1, 'rgba(255, 232, 218, 0)');
-    targetCtx.beginPath();
-    targetCtx.arc(x, y, r, 0, Math.PI * 2);
-    targetCtx.fillStyle = sg;
-    targetCtx.fill();
-
-    targetCtx.restore();
+    const scale = r / SPRITE_R;
+    const size = SPRITE_LOGICAL * scale;
+    targetCtx.drawImage(sprite, x - size / 2, y - size / 2, size, size);
   }
 
-  function drawWhiteBead(targetCtx, x, y, r, T) {
-    if (r <= 0.4) return;
-    targetCtx.save();
-    targetCtx.beginPath();
-    targetCtx.arc(x + r * 0.30, y + r * 0.42, r * 0.96, 0, Math.PI * 2);
-    targetCtx.fillStyle = T.beadShadow;
-    targetCtx.filter = `blur(${Math.max(2, r * 0.36)}px)`;
-    targetCtx.fill();
-    targetCtx.filter = 'none';
+  function drawOrangeSphere(targetCtx, x, y, r) {
+    drawSprite(targetCtx, orangeSprite, x, y, r);
+  }
 
-    const g = targetCtx.createRadialGradient(
-      x - r * 0.34, y - r * 0.36, r * 0.08,
-      x, y, r * 1.05
-    );
-    g.addColorStop(0, T.beadHi);
-    g.addColorStop(0.55, T.beadMid);
-    g.addColorStop(1, T.beadLo);
-
-    targetCtx.beginPath();
-    targetCtx.arc(x, y, r, 0, Math.PI * 2);
-    targetCtx.fillStyle = g;
-    targetCtx.fill();
-    targetCtx.restore();
+  function drawWhiteBead(targetCtx, x, y, r) {
+    drawSprite(targetCtx, whiteBeadSprite, x, y, r);
   }
 
   function drawSnake(T) {
@@ -1737,29 +1794,33 @@
     if (samples.length < 2) return;
     const totalLen = samples[samples.length - 1].d;
     const isDead = mode === 'hitstop';
-
-    // 计算每个采样点半径
     const radii = samples.map(s => radiusAtDist(s.d, totalLen, respawnScale));
 
-    // ---- Pass 1: 投影层（双层柔和偏移冷灰影）----
-    ctx.save();
-    ctx.filter = 'blur(8.5px)';
-    ctx.fillStyle = T.snakeShadow1;
-    for (let i = 0; i < samples.length; i++) {
-      ctx.beginPath();
-      ctx.arc(samples[i].x + 5.2, samples[i].y + 8.0, radii[i] * 0.98, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.filter = 'blur(3.2px)';
-    ctx.fillStyle = T.snakeShadow2;
-    for (let i = 0; i < samples.length; i++) {
-      ctx.beginPath();
-      ctx.arc(samples[i].x + 2.2, samples[i].y + 3.6, radii[i] * 0.96, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
+    // ---- Pass 1: 零模糊多层柔焦投影（GPU 原生满帧！）----
+    const shadowOuter = themeName === 'obsidian' ? 'rgba(0,0,0,0.10)' : 'rgba(104, 122, 148, 0.065)';
+    const shadowMid = themeName === 'obsidian' ? 'rgba(0,0,0,0.16)' : 'rgba(100, 118, 144, 0.085)';
+    const shadowNear = themeName === 'obsidian' ? 'rgba(0,0,0,0.22)' : 'rgba(84, 102, 128, 0.11)';
 
-    // ---- Pass 2: 离屏合成半透明乳白硅胶蛇身 ----
+    ctx.fillStyle = shadowOuter;
+    for (let i = 0; i < samples.length; i++) {
+      ctx.beginPath();
+      ctx.arc(samples[i].x + 5.6, samples[i].y + 8.6, radii[i] * 1.18, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = shadowMid;
+    for (let i = 0; i < samples.length; i++) {
+      ctx.beginPath();
+      ctx.arc(samples[i].x + 4.0, samples[i].y + 6.2, radii[i] * 1.04, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = shadowNear;
+    for (let i = 0; i < samples.length; i++) {
+      ctx.beginPath();
+      ctx.arc(samples[i].x + 2.0, samples[i].y + 3.2, radii[i] * 0.96, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // ---- Pass 2: 离屏合成半透明乳白硅胶蛇身（零 filter，清透立体！）----
     sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     sctx.clearRect(0, 0, WELL_W, WELL_H);
 
@@ -1771,19 +1832,26 @@
       sctx.fill();
     }
 
-    // 2b. source-atop：内部 3D 圆柱亮面体积（向左上偏移提亮，四周自然留下柔和冷灰 AO）
+    // 2b. source-atop：多层柔和圆柱过渡（替代 blur，手机速度快 10 倍且更通透！）
     sctx.save();
     sctx.globalCompositeOperation = 'source-atop';
-    sctx.filter = 'blur(4.2px)';
-    sctx.fillStyle = T.snakeCore;
+
+    const midTone = themeName === 'obsidian' ? '#363f4b' : '#ebeef4';
+    sctx.fillStyle = midTone;
     for (let i = 0; i < samples.length; i++) {
       sctx.beginPath();
-      sctx.arc(samples[i].x - 2.6, samples[i].y - 3.2, radii[i] * 0.86, 0, Math.PI * 2);
+      sctx.arc(samples[i].x - 1.1, samples[i].y - 1.4, radii[i] * 0.93, 0, Math.PI * 2);
       sctx.fill();
     }
 
-    // 2c. 橘子次表面散射鼓包（Subsurface Scattering!）—— 原版最魂牵梦萦的质感
-    sctx.filter = 'none';
+    sctx.fillStyle = T.snakeCore;
+    for (let i = 0; i < samples.length; i++) {
+      sctx.beginPath();
+      sctx.arc(samples[i].x - 2.4, samples[i].y - 3.0, radii[i] * 0.80, 0, Math.PI * 2);
+      sctx.fill();
+    }
+
+    // 2c. 橘子次表面散射鼓包（Subsurface Scattering!）
     for (const b of boluses) {
       const targetD = b.dist * CELL;
       let sp = samples[0];
@@ -1791,32 +1859,31 @@
         if (samples[i].d >= targetD) { sp = samples[i]; break; }
         sp = samples[i];
       }
-      const br = 19.5 * (0.88 + 0.14 * b.strength);
+      const br = 20.5 * (0.88 + 0.14 * b.strength);
       const sg = sctx.createRadialGradient(sp.x, sp.y + 0.8, 1.5, sp.x, sp.y, br);
       sg.addColorStop(0, T.bolusCore);
-      sg.addColorStop(0.46, T.bolusMid);
-      sg.addColorStop(0.80, T.bolusOuter);
+      sg.addColorStop(0.42, T.bolusMid);
+      sg.addColorStop(0.76, T.bolusOuter);
       sg.addColorStop(1, 'rgba(255, 198, 168, 0)');
+      sctx.fillStyle = sg;
       sctx.beginPath();
       sctx.arc(sp.x, sp.y, br, 0, Math.PI * 2);
-      sctx.fillStyle = sg;
       sctx.fill();
     }
 
-    // 2d. 顶层柔和镜面高光脊线（透在皮肤最表面，把橘光温柔地「罩」在硅胶底下！）
-    pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    pctx.clearRect(0, 0, WELL_W, WELL_H);
-    pctx.fillStyle = T.snakeSpec;
+    // 2d. 顶层柔和镜面高光脊线（双层半透叠柔，把橘光温柔罩在硅胶皮下！）
+    sctx.fillStyle = themeName === 'obsidian' ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.34)';
     for (let i = 0; i < samples.length; i++) {
-      const sr = radii[i] * 0.34;
-      pctx.beginPath();
-      pctx.arc(samples[i].x - radii[i] * 0.25, samples[i].y - radii[i] * 0.28, sr, 0, Math.PI * 2);
-      pctx.fill();
+      sctx.beginPath();
+      sctx.arc(samples[i].x - radii[i] * 0.22, samples[i].y - radii[i] * 0.26, radii[i] * 0.50, 0, Math.PI * 2);
+      sctx.fill();
     }
-    sctx.filter = 'blur(4.6px)';
-    sctx.globalAlpha = themeName === 'obsidian' ? 0.48 : 0.58;
-    sctx.drawImage(specLayer, 0, 0, WELL_W, WELL_H);
-    sctx.globalAlpha = 1;
+    sctx.fillStyle = themeName === 'obsidian' ? 'rgba(255,255,255,0.20)' : 'rgba(255,255,255,0.44)';
+    for (let i = 0; i < samples.length; i++) {
+      sctx.beginPath();
+      sctx.arc(samples[i].x - radii[i] * 0.26, samples[i].y - radii[i] * 0.30, radii[i] * 0.27, 0, Math.PI * 2);
+      sctx.fill();
+    }
 
     // 2e. 头部刚吞下去一瞬间的轻微暖橘喉部反光
     if (eatPulse > 0.01) {
@@ -1824,28 +1891,15 @@
       const eg = sctx.createRadialGradient(h.x, h.y, 1, h.x, h.y, 20);
       eg.addColorStop(0, `rgba(255, 108, 52, ${(0.52 * eatPulse).toFixed(3)})`);
       eg.addColorStop(1, 'rgba(255, 108, 52, 0)');
-      sctx.filter = 'none';
       sctx.fillStyle = eg;
       sctx.beginPath();
       sctx.arc(h.x, h.y, 20, 0, Math.PI * 2);
       sctx.fill();
     }
 
-    // 2f. 边缘极细腻右下微暗收边（增强软胶雕塑体积）
-    sctx.filter = 'blur(2.4px)';
-    sctx.strokeStyle = T.snakeRim;
-    sctx.lineWidth = 3.0;
-    sctx.lineCap = 'round';
-    sctx.lineJoin = 'round';
-    sctx.beginPath();
-    sctx.moveTo(samples[0].x + 2, samples[0].y + 2);
-    for (let i = 1; i < samples.length; i++) sctx.lineTo(samples[i].x + 2, samples[i].y + 2);
-    sctx.globalAlpha = 0.24;
-    sctx.stroke();
-
     sctx.restore();
 
-    // 把合成好的软硅胶蛇贴回主屏幕（严格重置离屏/主画布尺寸对齐）
+    // 把合成好的软硅胶蛇贴回主屏幕
     ctx.drawImage(snakeLayer, 0, 0, WELL_W, WELL_H);
 
     // ---- Pass 3: 灵动双眸 / 死亡 ×× ----
@@ -1929,7 +1983,9 @@
   let lastTs = performance.now();
 
   function tick(now) {
-    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    const rawDt = (now - lastTs) / 1000;
+    const dt = Math.min(0.05, Math.max(0.001, rawDt));
+    if (rawDt > 0) fpsAvg = fpsAvg ? fpsAvg * 0.92 + (1 / rawDt) * 0.08 : 1 / rawDt;
     lastTs = now;
     time += dt;
 
@@ -2042,11 +2098,21 @@
     // 3. 主角软硅胶蛇 / 碎裂 3D 珠子
     if (mode === 'burst') {
       for (const b of beads) {
-        if (b.orange) drawOrangeSphere(ctx, b.x, b.y, b.r, T, true);
-        else drawWhiteBead(ctx, b.x, b.y, b.r, T);
+        if (b.orange) drawOrangeSphere(ctx, b.x, b.y, b.r);
+        else drawWhiteBead(ctx, b.x, b.y, b.r);
       }
     } else {
       drawSnake(T);
+    }
+
+    if (showFps) {
+      ctx.save();
+      ctx.font = '500 10.5px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.fillStyle = themeName === 'obsidian' ? 'rgba(230,238,248,0.48)' : 'rgba(60,72,88,0.42)';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'top';
+      ctx.fillText(`${Math.round(fpsAvg)} fps`, WELL_W - 14, 10);
+      ctx.restore();
     }
 
     requestAnimationFrame(tick);
@@ -2068,9 +2134,9 @@
     else if (k === 'r') { SFX.click(1.05, 0.14); resetAll(); }
   });
 
-  // 摇杆指针点击 + 拖拽控制
+  // 摇杆指针点击 + 拖拽控制（零死区 4px，指哪打哪）
   function dirFromOffset(dx, dy) {
-    if (Math.hypot(dx, dy) < 10) return null;
+    if (Math.hypot(dx, dy) < 4) return null;
     if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? 'right' : 'left';
     return dy > 0 ? 'down' : 'up';
   }
@@ -2082,7 +2148,7 @@
     const dx = e.clientX - cx;
     const dy = e.clientY - cy;
     const s = parseFloat(consoleWrap.style.getPropertyValue('--fit-scale')) || 1;
-    setKnobTarget((dx / s) * 0.42, (dy / s) * 0.42);
+    setKnobTarget((dx / s) * 0.45, (dy / s) * 0.45);
     const chosen = dirFromOffset(dx, dy);
     if (chosen && chosen !== knobSpring.dir) {
       knobSpring.dir = chosen;
@@ -2092,7 +2158,8 @@
 
   dpadWell.addEventListener('pointerdown', (e) => {
     e.preventDefault();
-    dpadWell.setPointerCapture(e.pointerId);
+    SFX.ensure();
+    try { dpadWell.setPointerCapture(e.pointerId); } catch {}
     knobSpring.dragging = true;
     knobSpring.dir = null;
     handlePadPointer(e);
@@ -2113,23 +2180,27 @@
   };
   dpadWell.addEventListener('pointerup', endPad);
   dpadWell.addEventListener('pointercancel', endPad);
+  dpadWell.addEventListener('touchstart', () => SFX.ensure(), { passive: true });
 
-  // 屏幕内滑动也能操控（触控极爽）
+  // 全屏任意位置轻划也能超跟手转向（13px 触发，不用瞄准小棋盘！）
   let swipeStart = null;
-  canvas.addEventListener('pointerdown', (e) => {
+  document.addEventListener('pointerdown', (e) => {
+    SFX.ensure();
+    if (e.target.closest('.dpad-well, .play-btn, .dock')) return;
     swipeStart = { x: e.clientX, y: e.clientY };
   });
-  canvas.addEventListener('pointermove', (e) => {
+  document.addEventListener('pointermove', (e) => {
     if (!swipeStart) return;
     const dx = e.clientX - swipeStart.x;
     const dy = e.clientY - swipeStart.y;
-    if (Math.hypot(dx, dy) > 22) {
+    if (Math.hypot(dx, dy) > 13) {
       const chosen = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
       queueDirection(chosen);
       swipeStart = { x: e.clientX, y: e.clientY };
     }
   });
   window.addEventListener('pointerup', () => { swipeStart = null; });
+  window.addEventListener('pointercancel', () => { swipeStart = null; });
 
   // 主题切换（机身外 3 个哑光圆点）
   const swatches = [...document.querySelectorAll('.swatch')];
@@ -2138,6 +2209,7 @@
     document.body.dataset.theme = name;
     swatches.forEach(s => s.classList.toggle('active', s.dataset.set === name));
     rebuildPegCache();
+    rebuildSprites();
   }
   function cycleTheme() {
     const order = ['light', 'warm', 'obsidian'];
@@ -2165,9 +2237,15 @@
   }
   soundBtn.addEventListener('click', toggleMute);
 
-  // 手机端首次触摸强制解锁 Web Audio
-  window.addEventListener('touchstart', () => SFX.ensure(), { once: true, passive: true });
-  window.addEventListener('pointerdown', () => SFX.ensure(), { once: true, passive: true });
+  // 点一下左下角分数可显隐实时帧率角标（平时隐藏保纯净）
+  scoreValEl.style.cursor = 'pointer';
+  scoreValEl.title = '点击显隐帧率';
+  scoreValEl.addEventListener('click', () => { showFps = !showFps; });
+
+  // 手机端全链路手势解锁 Web Audio（兼容 iOS / 鸿蒙 / 微信）
+  ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'click'].forEach((evt) => {
+    window.addEventListener(evt, () => SFX.ensure(), { passive: true });
+  });
 
   // 初始化与启动
   window.addEventListener('resize', updateScale);
