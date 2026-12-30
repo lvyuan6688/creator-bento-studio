@@ -1,0 +1,2069 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="毛毛虫啃叶涂色迷宫 — 3D 软陶黏土一笔啃光树叶迷宫：活体拱背蠕动、弹簧触角、99% 冒汗鼓腮帮、100% 七彩变身炸球化蝶！">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://lvyuan6688.github.io/creator-bento-studio/caterpillar-splat/">
+<meta property="og:title" content="毛毛虫啃叶迷宫 · Caterpillar Splat">
+<meta property="og:description" content="3D 软陶一笔啃光嫩叶迷宫：剩最后 3 片叶额头冒蓝汗珠，啃完瞬间七彩炸球化蝶！点开即玩。">
+<meta property="og:image" content="https://lvyuan6688.github.io/creator-bento-studio/caterpillar-splat/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="毛毛虫啃叶迷宫 · Caterpillar Splat">
+<meta name="twitter:description" content="3D 软陶一笔啃光嫩叶迷宫：活体拱背毛毛虫 + 99% 冒汗憋气 + 100% 彩虹化蝶，点开即玩。">
+<meta name="twitter:image" content="https://lvyuan6688.github.io/creator-bento-studio/caterpillar-splat/og-cover.png">
+<title>毛毛虫啃叶迷宫 · Caterpillar Splat</title>
+<style>
+  :root {
+    /* 主题 1：原视频 1:1 暖奶油杏仁 × 翠绿嫩叶 × 鹅黄毛毛虫 */
+    --bg-a: #f7efe0;
+    --bg-b: #efe4cf;
+    --bg-c: #e6d8be;
+
+    --slab-hi: #fbf6eb;
+    --slab-lo: #eadec8;
+    --slab-shadow-1: rgba(124, 102, 68, 0.24);
+    --slab-shadow-2: rgba(108, 86, 54, 0.12);
+    --slab-hi-edge: rgba(255, 252, 245, 0.94);
+
+    --pill-bg: rgba(255, 252, 245, 0.78);
+    --pill-border: rgba(255, 255, 255, 0.94);
+    --pill-shadow: rgba(126, 104, 70, 0.14);
+
+    --ink: #352b1e;
+    --muted: #84745c;
+    --accent: #68c443;
+    --accent-hi: #8ee063;
+    --accent-lo: #4b9e2b;
+    --accent-glow: rgba(104, 196, 67, 0.34);
+    --badge-bg: #ffb72b;
+    --badge-hi: #ffd659;
+    --badge-glow: rgba(255, 183, 43, 0.38);
+
+    --track-bg: #dfd3bc;
+    --track-in-dark: rgba(122, 100, 68, 0.24);
+    --track-in-light: rgba(255, 252, 245, 0.94);
+  }
+
+  /* 主题 2：薰衣草紫 × 热粉果冻（Roller Splat 原味） */
+  body[data-theme="splat"] {
+    --bg-a: #e8ebff;
+    --bg-b: #d9defc;
+    --bg-c: #cbd2f7;
+
+    --slab-hi: #f3f5ff;
+    --slab-lo: #d9dffb;
+    --slab-shadow-1: rgba(88, 94, 158, 0.26);
+    --slab-shadow-2: rgba(74, 80, 142, 0.14);
+    --slab-hi-edge: rgba(255, 255, 255, 0.94);
+
+    --pill-bg: rgba(255, 255, 255, 0.74);
+    --pill-border: rgba(255, 255, 255, 0.92);
+    --pill-shadow: rgba(94, 100, 160, 0.15);
+
+    --ink: #2a2448;
+    --muted: #6c6694;
+    --accent: #ff4390;
+    --accent-hi: #ff79b2;
+    --accent-lo: #d81b68;
+    --accent-glow: rgba(255, 67, 144, 0.36);
+    --badge-bg: #ff4390;
+    --badge-hi: #ff79b2;
+    --badge-glow: rgba(255, 67, 144, 0.36);
+
+    --track-bg: #cdd3f4;
+    --track-in-dark: rgba(86, 92, 148, 0.24);
+    --track-in-light: rgba(255, 255, 255, 0.92);
+  }
+
+  /* 主题 3：海盐天空 × 阳光柠檬 */
+  body[data-theme="sky"] {
+    --bg-a: #e8f2fc;
+    --bg-b: #d7e7f9;
+    --bg-c: #c7ddf4;
+
+    --slab-hi: #f4f9fe;
+    --slab-lo: #d7e6f8;
+    --slab-shadow-1: rgba(66, 102, 150, 0.24);
+    --slab-shadow-2: rgba(54, 88, 136, 0.12);
+    --slab-hi-edge: rgba(255, 255, 255, 0.94);
+
+    --pill-bg: rgba(255, 255, 255, 0.76);
+    --pill-border: rgba(255, 255, 255, 0.92);
+    --pill-shadow: rgba(66, 102, 150, 0.14);
+
+    --ink: #1d314a;
+    --muted: #5d7594;
+    --accent: #42b883;
+    --accent-hi: #6ee0ac;
+    --accent-lo: #288c5e;
+    --accent-glow: rgba(66, 184, 131, 0.34);
+    --badge-bg: #ffae1e;
+    --badge-hi: #ffd45e;
+    --badge-glow: rgba(255, 174, 30, 0.36);
+
+    --track-bg: #c7dbf2;
+    --track-in-dark: rgba(68, 104, 152, 0.22);
+    --track-in-light: rgba(255, 255, 255, 0.92);
+  }
+
+  /* 主题 4：暗夜萤火 × 荧光嫩叶 */
+  body[data-theme="night"] {
+    --bg-a: #1e2330;
+    --bg-b: #161a24;
+    --bg-c: #10131b;
+
+    --slab-hi: #2a3142;
+    --slab-lo: #1f2533;
+    --slab-shadow-1: rgba(0, 0, 0, 0.56);
+    --slab-shadow-2: rgba(0, 0, 0, 0.34);
+    --slab-hi-edge: rgba(255, 255, 255, 0.12);
+
+    --pill-bg: rgba(42, 49, 66, 0.86);
+    --pill-border: rgba(255, 255, 255, 0.12);
+    --pill-shadow: rgba(0, 0, 0, 0.38);
+
+    --ink: #f0f4fc;
+    --muted: #98a4be;
+    --accent: #32e89d;
+    --accent-hi: #77f7c2;
+    --accent-lo: #11b874;
+    --accent-glow: rgba(50, 232, 157, 0.36);
+    --badge-bg: #ffb72b;
+    --badge-hi: #ffd85c;
+    --badge-glow: rgba(255, 183, 43, 0.34);
+
+    --track-bg: #171c26;
+    --track-in-dark: rgba(0, 0, 0, 0.55);
+    --track-in-light: rgba(255, 255, 255, 0.08);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: manipulation;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "Segoe UI", "PingFang SC", "Helvetica Neue", sans-serif;
+    background: radial-gradient(circle at 24% 14%, var(--bg-a) 0%, var(--bg-b) 54%, var(--bg-c) 100%);
+    color: var(--ink);
+    transition: background 0.4s ease, color 0.3s ease;
+  }
+
+  .stage {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  }
+
+  .app-shell {
+    width: 492px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 13px;
+    transform-origin: center center;
+    will-change: transform;
+  }
+
+  /* 顶部悬浮潮玩药丸栏 */
+  .top-hud {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .lv-capsule {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: var(--pill-bg);
+    border: 1.5px solid var(--pill-border);
+    box-shadow: 0 8px 22px var(--pill-shadow);
+  }
+
+  .lv-num {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #fff;
+    background: linear-gradient(135deg, var(--badge-hi), var(--badge-bg));
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+    padding: 3px 10px;
+    border-radius: 999px;
+    box-shadow: 0 4px 12px var(--badge-glow);
+    letter-spacing: 0.02em;
+  }
+
+  .lv-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .lv-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.1;
+  }
+
+  .lv-dots {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .lv-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    border: none;
+    background: var(--muted);
+    opacity: 0.28;
+    cursor: pointer;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease, background 0.2s ease;
+  }
+  .lv-dot.done { background: var(--accent); opacity: 0.58; }
+  .lv-dot.active {
+    background: var(--badge-bg);
+    opacity: 1;
+    transform: scale(1.42);
+    box-shadow: 0 0 8px var(--badge-glow);
+  }
+
+  .tool-pills {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .icon-pill {
+    position: relative;
+    width: 42px;
+    height: 42px;
+    border-radius: 15px;
+    border: 1.5px solid var(--pill-border);
+    background: var(--pill-bg);
+    box-shadow: 0 8px 18px var(--pill-shadow);
+    color: var(--ink);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1);
+    outline: none;
+  }
+  .icon-pill:hover { transform: translateY(-1.5px) scale(1.03); }
+  .icon-pill:active, .icon-pill.pressed { transform: translateY(1px) scale(0.93); }
+  .icon-pill svg { width: 19px; height: 19px; display: block; }
+  .icon-pill.muted { opacity: 0.5; }
+
+  .hint-dot {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #ffe066, #f59f00);
+    color: #542d00;
+    font-size: 10px;
+    font-weight: 800;
+    display: grid;
+    place-items: center;
+    border: 1.5px solid #fff;
+    box-shadow: 0 3px 8px rgba(245, 159, 0, 0.45);
+  }
+  body[data-theme="night"] .hint-dot { border-color: #2a3142; }
+
+  /* 超大 C 位软陶压模迷宫板 */
+  .board-slab {
+    position: relative;
+    width: 472px;
+    height: 452px;
+    border-radius: 40px;
+    background: linear-gradient(148deg, var(--slab-hi) 0%, var(--slab-lo) 100%);
+    box-shadow:
+      22px 32px 64px -10px var(--slab-shadow-1),
+      8px 14px 24px -6px var(--slab-shadow-2),
+      -14px -14px 36px rgba(255, 255, 255, 0.72),
+      inset 2px 2px 2px var(--slab-hi-edge),
+      inset -2px -2px 3px rgba(108, 92, 66, 0.14);
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    will-change: transform;
+  }
+  body[data-theme="night"] .board-slab {
+    box-shadow:
+      22px 32px 64px -10px var(--slab-shadow-1),
+      8px 14px 24px -6px var(--slab-shadow-2),
+      inset 1.5px 1.5px 1px var(--slab-hi-edge),
+      inset -2px -2px 4px rgba(0, 0, 0, 0.48);
+  }
+
+  .board-slab.shake {
+    animation: slabShake 0.2s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+  }
+  @keyframes slabShake {
+    0%, 100% { transform: translate(0, 0); }
+    28% { transform: translate(var(--sh-x, -3px), var(--sh-y, 2px)); }
+    68% { transform: translate(calc(var(--sh-x, -3px) * -0.4), calc(var(--sh-y, 2px) * -0.4)); }
+  }
+
+  .board-slab canvas {
+    display: block;
+    width: 440px;
+    height: 420px;
+    border-radius: 28px;
+    touch-action: none;
+    cursor: grab;
+  }
+  .board-slab canvas:active { cursor: grabbing; }
+
+  .win-banner {
+    position: absolute;
+    left: 50%;
+    top: 22px;
+    transform: translateX(-50%) translateY(-14px) scale(0.9);
+    opacity: 0;
+    pointer-events: none;
+    background: linear-gradient(135deg, #ff639b, #ff9f38, #6fd652);
+    color: #fff;
+    font-size: 14.5px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    padding: 8px 18px;
+    border-radius: 999px;
+    box-shadow: 0 10px 26px rgba(255, 118, 120, 0.38);
+    transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.22s ease;
+    white-space: nowrap;
+    z-index: 6;
+  }
+  .win-banner.show {
+    transform: translateX(-50%) translateY(0) scale(1);
+    opacity: 1;
+  }
+
+  /* 底部：致敬毛毛虫原视频的「树叶啃食进度条」+ 极简操作条 */
+  .bottom-bar {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .leaf-bar-card {
+    width: 100%;
+    padding: 10px 15px;
+    border-radius: 22px;
+    background: var(--pill-bg);
+    border: 1.5px solid var(--pill-border);
+    box-shadow: 0 10px 24px var(--pill-shadow);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .leaf-track {
+    position: relative;
+    flex: 1;
+    height: 18px;
+    border-radius: 999px;
+    background: var(--track-bg);
+    box-shadow:
+      inset 3px 3px 6px var(--track-in-dark),
+      inset -2px -2px 5px var(--track-in-light);
+    overflow: hidden;
+  }
+
+  .leaf-fill {
+    height: 100%;
+    width: 5%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #ffba2c 0%, #ffd44d 45%, var(--accent) 100%);
+    box-shadow: 0 0 12px var(--accent-glow);
+    transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    position: relative;
+  }
+  .leaf-fill::after {
+    content: "";
+    position: absolute;
+    left: 6px; right: 6px; top: 3px; height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.48);
+  }
+
+  .bar-pct {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    min-width: 44px;
+    text-align: right;
+  }
+
+  .remain-tag {
+    font-size: 13px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(132, 116, 92, 0.14);
+    color: var(--muted);
+    white-space: nowrap;
+    transition: all 0.2s ease;
+  }
+  .remain-tag.tease {
+    background: linear-gradient(135deg, #ff7959, #ff3e7f);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(255, 72, 118, 0.38);
+    animation: teasePop 0.85s ease-in-out infinite;
+  }
+  @keyframes teasePop {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.07); }
+  }
+
+  .sub-dock {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: var(--pill-bg);
+    border: 1.5px solid var(--pill-border);
+    box-shadow: 0 8px 20px var(--pill-shadow);
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .swatches {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .swatch {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(110, 100, 82, 0.22);
+    cursor: pointer;
+    transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease;
+  }
+  .swatch:hover { transform: scale(1.18); }
+  .swatch.active { box-shadow: 0 0 0 2px var(--badge-bg); border-color: transparent; }
+  .swatch[data-set="leaf"] { background: linear-gradient(135deg, #ffd44d 0%, #68c443 100%); }
+  .swatch[data-set="splat"] { background: linear-gradient(135deg, #e7eaff 0%, #ff4390 100%); }
+  .swatch[data-set="sky"] { background: linear-gradient(135deg, #dbeafb 0%, #42b883 100%); }
+  .swatch[data-set="night"] { background: linear-gradient(135deg, #272f40 0%, #32e89d 100%); }
+
+  .hint-tip {
+    font-size: 12.5px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .lv-nav {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .nav-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 6px;
+  }
+  .nav-btn:hover { color: var(--ink); }
+</style>
+</head>
+<body data-theme="leaf">
+<div class="stage">
+  <div class="app-shell" id="appShell">
+    <header class="top-hud">
+      <div class="lv-capsule">
+        <span class="lv-num" id="lvNum">Lv.01</span>
+        <div class="lv-info">
+          <div class="lv-title" id="lvTitle">嫩叶初体验</div>
+          <div class="lv-dots" id="levelDots" role="tablist" aria-label="关卡进度"></div>
+        </div>
+      </div>
+
+      <div class="tool-pills">
+        <button class="icon-pill" id="resetBtn" type="button" title="重来本关 (R)" aria-label="重来本关">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
+          </svg>
+        </button>
+        <button class="icon-pill" id="hintBtn" type="button" title="下一步提示 (H)" aria-label="提示下一步">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#e89500" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18h6"/><path d="M10 22h4"/>
+            <path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z" fill="rgba(255,212,68,0.28)"/>
+          </svg>
+          <span class="hint-dot">?</span>
+        </button>
+        <button class="icon-pill" id="soundBtn" type="button" title="声音开关 (M)" aria-label="声音开关">
+          <svg id="soundIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+            <path class="wave" d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path class="wave" d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="board-slab" id="boardSlab" aria-label="3D 软陶毛毛虫啃叶迷宫">
+      <div class="win-banner" id="winBanner">啃完啦！化蝶起飞！</div>
+      <canvas id="gameCanvas" width="880" height="840"></canvas>
+    </main>
+
+    <footer class="bottom-bar">
+      <div class="leaf-bar-card">
+        <div class="leaf-track" aria-label="啃叶进度">
+          <div class="leaf-fill" id="leafFill"></div>
+        </div>
+        <span class="bar-pct" id="barPct">5%</span>
+        <span class="remain-tag" id="remainTag">剩 21 片叶</span>
+      </div>
+
+      <div class="sub-dock">
+        <div class="swatches" title="切换软陶色盘 (C)">
+          <button class="swatch active" data-set="leaf" type="button" aria-label="奶油啃叶原味"></button>
+          <button class="swatch" data-set="splat" type="button" aria-label="薰衣草热粉"></button>
+          <button class="swatch" data-set="sky" type="button" aria-label="海盐薄荷"></button>
+          <button class="swatch" data-set="night" type="button" aria-label="暗夜萤火"></button>
+        </div>
+        <span class="hint-tip">划屏 / 方向键啃光绿叶 · 剩1格会冒汗哦</span>
+        <div class="lv-nav">
+          <button class="nav-btn" id="prevLvBtn" type="button" title="上一关">◀</button>
+          <span id="lvMiniTxt" style="font-variant-numeric:tabular-nums;font-weight:700;">1/8</span>
+          <button class="nav-btn" id="nextLvBtn" type="button" title="下一关">▶</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ======================== 8 关 100% BFS 验算可解迷宫 ======================== */
+  const LEVELS = [
+    {
+      name: '嫩叶初体验', W: 6, H: 6, start: [5, 5],
+      map: ['#....#', '#.##.#', '#.##.#', '.....#', '..##.#', '......']
+    },
+    {
+      name: '咔嚓小试牛刀', W: 7, H: 6, start: [3, 2],
+      map: ['......#', '.......', '....#..', '.##.#..', '.......', '###...#']
+    },
+    {
+      name: '强迫症叶子', W: 7, H: 7, start: [6, 6],
+      map: ['.....##', '###....', '.....#.', '.##..#.', '.....#.', '.##.##.', '.......']
+    },
+    {
+      name: '白柱绕路啃', W: 8, H: 7, start: [7, 1],
+      map: ['#.......', '........', '...#.##.', '......#.', '.#.#..#.', '.#.#....', '...##.##']
+    },
+    {
+      name: '致敬39关', W: 8, H: 8, start: [4, 5],
+      map: ['....####', '.##.#...', '.##.#.#.', '....#.#.', '.#..#.#.', '......#.', '.#......', '......##']
+    },
+    {
+      name: '回廊贪吃虫', W: 8, H: 8, start: [0, 2],
+      map: ['......##', '.###..##', '.......#', '........', '#.##....', '#.......', '#.....##', '#....###']
+    },
+    {
+      name: '最后一口冒汗', W: 9, H: 8, start: [8, 4],
+      map: ['#...#####', '.....####', '..#......', '.....###.', '.#...#...', '.#...#.#.', '.........', '...#...##']
+    },
+    {
+      name: '终极化蝶关', W: 9, H: 9, start: [6, 2],
+      map: ['#.......#', '.........', '..#.##...', '....##...', '.##.##...', '.##......', '.#......#', '.#..##.##', '.......##']
+    }
+  ];
+
+  // 七彩糖果色（1:1 复刻原视频 00:10 化蝶变色：粉红→暖橘→薰衣草紫→天蓝→珊瑚→青柠→鹅黄）
+  const RAINBOW_PALETTE = [
+    ['#ff9ac4', '#ff5497', '#d8286f'],
+    ['#ffbe7a', '#ff8b3d', '#d95c12'],
+    ['#c99eff', '#9d66f5', '#6e3bc9'],
+    ['#8ad6ff', '#45aef5', '#1b7bc4'],
+    ['#ff948a', '#ff5c5c', '#cf2b2b'],
+    ['#9df078', '#5ec942', '#359420'],
+    ['#ffe78a', '#ffbd38', '#d98a10']
+  ];
+
+  const THEMES = {
+    // 主题 1：原视频 1:1 奶油杏仁 × 嫩绿树叶（未走=翠绿叶，啃完=露出干净暖奶油凹槽，还是反过来？
+    // 实测对比：未走=深幽紫绿/暗翠叶、啃完=亮暖嫩叶或干净奶油！但为了让人一眼有「一划刷满高饱和」的极致解压感：
+    // 方案 A（原视频啃树叶正味！）：未啃 = 鲜翠嫩叶块（带精致叶脉），啃过 = 温暖柔和的香草奶昔凹槽 + 边啃边掉绿叶碎屑，一眼知道哪还有绿叶没吃！
+    // 主题 2（splat）：未涂 = 深灰紫凹槽，涂过 = 芭比热粉果冻漆！
+    leaf: {
+      mode: 'eat_leaf',
+      deckTop: '#f6eddc', deckBot: '#e9dcc4',
+      wallTopHi: '#fffdf7', wallTopLo: '#efe3cd',
+      wallSide: '#d2c1a4', wallSideDeep: '#b4a07e',
+      eatenFloor: '#e5d6bc', eatenFloorDeep: '#d7c5a6',
+      eatenGrid: 'rgba(130, 108, 74, 0.14)',
+      cavityShadow: 'rgba(116, 94, 60, 0.28)',
+      leafHi: '#85db57', leafMain: '#63bf3c', leafDeep: '#489e26',
+      leafVein: 'rgba(220, 255, 190, 0.42)',
+      crumbMain: '#69c940', crumbHi: '#a7ee7c',
+      bugHi: '#ffe78a', bugMid: '#ffbe33', bugLo: '#de8e12',
+      cheek: '#ff8a8a', antennaTip: '#ff6f69', eyeInk: '#241a10'
+    },
+    splat: {
+      mode: 'paint',
+      deckTop: '#e7eaff', deckBot: '#d6dcfa',
+      wallTopHi: '#f9faff', wallTopLo: '#dfe4fc',
+      wallSide: '#b1b9e6', wallSideDeep: '#8c94c8',
+      eatenFloor: '#5c557a', eatenFloorDeep: '#4a4368',
+      eatenGrid: 'rgba(28, 22, 54, 0.24)',
+      cavityShadow: 'rgba(26, 20, 52, 0.34)',
+      paintHi: '#ff70ae', paintMain: '#ff4390', paintDeep: '#df2371',
+      paintGrid: 'rgba(182, 16, 86, 0.18)',
+      crumbMain: '#ff3b8b', crumbHi: '#ff9ac6',
+      bugHi: '#ffe78a', bugMid: '#ffbe33', bugLo: '#de8e12',
+      cheek: '#ff85ab', antennaTip: '#ff4d94', eyeInk: '#1d1836'
+    },
+    sky: {
+      mode: 'eat_leaf',
+      deckTop: '#eaf2fd', deckBot: '#d4e5f9',
+      wallTopHi: '#fbfdff', wallTopLo: '#deebfa',
+      wallSide: '#aec6e6', wallSideDeep: '#89a7cf',
+      eatenFloor: '#cfe0f4', eatenFloorDeep: '#bdd2ec',
+      eatenGrid: 'rgba(66, 102, 150, 0.14)',
+      cavityShadow: 'rgba(54, 88, 136, 0.26)',
+      leafHi: '#74e3b1', leafMain: '#42bf8a', leafDeep: '#279466',
+      leafVein: 'rgba(218, 255, 240, 0.42)',
+      crumbMain: '#45c790', crumbHi: '#9bf5ce',
+      bugHi: '#ffe78a', bugMid: '#ffbe33', bugLo: '#de8e12',
+      cheek: '#ff8a8a', antennaTip: '#ff785a', eyeInk: '#1b2e47'
+    },
+    night: {
+      mode: 'paint',
+      deckTop: '#262d3d', deckBot: '#1d2230',
+      wallTopHi: '#465066', wallTopLo: '#323a4c',
+      wallSide: '#1c212c', wallSideDeep: '#10141c',
+      eatenFloor: '#141924', eatenFloorDeep: '#0d1018',
+      eatenGrid: 'rgba(255, 255, 255, 0.06)',
+      cavityShadow: 'rgba(0, 0, 0, 0.56)',
+      paintHi: '#74f7c0', paintMain: '#2be397', paintDeep: '#11ad6d',
+      paintGrid: 'rgba(6, 94, 56, 0.26)',
+      crumbMain: '#36eb9f', crumbHi: '#a6ffda',
+      bugHi: '#ffeb94', bugMid: '#ffc23b', bugLo: '#db8d0f',
+      cheek: '#ff8498', antennaTip: '#ff6e7f', eyeInk: '#121621'
+    }
+  };
+
+  /* ======================== DOM & 画布 ======================== */
+  const CW = 440, CH = 420;
+  const appShell = document.getElementById('appShell');
+  const boardSlab = document.getElementById('boardSlab');
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const lvNumEl = document.getElementById('lvNum');
+  const lvTitleEl = document.getElementById('lvTitle');
+  const levelDotsEl = document.getElementById('levelDots');
+  const lvMiniTxt = document.getElementById('lvMiniTxt');
+  const leafFillEl = document.getElementById('leafFill');
+  const barPctEl = document.getElementById('barPct');
+  const remainTagEl = document.getElementById('remainTag');
+  const winBannerEl = document.getElementById('winBanner');
+  const resetBtn = document.getElementById('resetBtn');
+  const hintBtn = document.getElementById('hintBtn');
+  const soundBtn = document.getElementById('soundBtn');
+  const prevLvBtn = document.getElementById('prevLvBtn');
+  const nextLvBtn = document.getElementById('nextLvBtn');
+
+  const boardBgCache = document.createElement('canvas');
+  const bctx = boardBgCache.getContext('2d');
+  const boardWallCache = document.createElement('canvas');
+  const wctx = boardWallCache.getContext('2d');
+
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let themeName = 'leaf';
+  let muted = false;
+
+  /* ======================== 拟音系统（咔嚓啃叶 + 软弹撞壁 + 化蝶叮咚） ======================== */
+  const SFX = (() => {
+    let ac = null, noiseBuf = null, unlocked = false;
+    function ensure() {
+      if (muted) return null;
+      try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch {}
+      if (!ac) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        try { ac = new AC({ latencyHint: 'interactive' }); } catch { ac = new AC(); }
+        const len = Math.floor(ac.sampleRate * 0.25);
+        noiseBuf = ac.createBuffer(1, len, ac.sampleRate);
+        const d = noiseBuf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      }
+      if (ac.state === 'suspended' || ac.state === 'interrupted') ac.resume().catch(() => {});
+      if (!unlocked) {
+        try {
+          const b = ac.createBuffer(1, 1, ac.sampleRate);
+          const s = ac.createBufferSource();
+          s.buffer = b; s.connect(ac.destination); s.start(0);
+          if (ac.state === 'running') unlocked = true;
+        } catch {}
+      }
+      return ac;
+    }
+    function buzz(ms) { try { navigator.vibrate?.(ms); } catch {} }
+
+    // 咔嚓啃树叶 + 升调果冻音
+    function chomp(idx = 0) {
+      const a = ensure(); if (!a || !noiseBuf) return;
+      const now = a.currentTime;
+      const semis = [0, 2, 4, 7, 9, 12, 14, 16][Math.min(idx, 7)];
+      const mult = Math.pow(2, semis / 12);
+
+      // 脆叶咔嚓短噪
+      const s = a.createBufferSource(); s.buffer = noiseBuf;
+      const bp = a.createBiquadFilter(); bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1900 + Math.random() * 500, now); bp.Q.setValueAtTime(1.8, now);
+      const ng = a.createGain();
+      ng.gain.setValueAtTime(0.0001, now);
+      ng.gain.linearRampToValueAtTime(0.11, now + 0.004);
+      ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.035);
+      s.connect(bp); bp.connect(ng); ng.connect(a.destination); s.start(now); s.stop(now + 0.04);
+
+      // Q弹啵音
+      const o = a.createOscillator(), g = a.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(360 * mult, now);
+      o.frequency.exponentialRampToValueAtTime(660 * mult, now + 0.045);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.068, now + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.058);
+      o.connect(g); g.connect(a.destination); o.start(now); o.stop(now + 0.065);
+    }
+
+    function wallThwack(str = 1) {
+      const a = ensure(); if (!a || !noiseBuf) return;
+      const now = a.currentTime;
+      const o = a.createOscillator(), g = a.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(310 + Math.random() * 30, now);
+      o.frequency.exponentialRampToValueAtTime(108, now + 0.055);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.22 * str, now + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
+      o.connect(g); g.connect(a.destination); o.start(now); o.stop(now + 0.078);
+    }
+
+    function click(pitch = 1) {
+      const a = ensure(); if (!a) return;
+      const now = a.currentTime;
+      const o = a.createOscillator(), g = a.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(540 * pitch, now);
+      o.frequency.exponentialRampToValueAtTime(280 * pitch, now + 0.024);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.055, now + 0.002);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.028);
+      o.connect(g); g.connect(a.destination); o.start(now); o.stop(now + 0.03);
+    }
+
+    // 化蝶魔法闪烁音阶
+    function butterflyMagic() {
+      const a = ensure(); if (!a) return;
+      const now = a.currentTime;
+      const notes = [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.5];
+      notes.forEach((f, idx) => {
+        const t = now + idx * 0.062;
+        const o = a.createOscillator(), g = a.createGain();
+        o.type = 'triangle'; o.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(0.13, t + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
+        o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + 0.4);
+      });
+    }
+    return { ensure, buzz, chomp, wallThwack, click, butterflyMagic };
+  })();
+
+  /* ======================== 游戏核心状态 ======================== */
+  const DIRS = { up: { x: 0, y: -1 }, right: { x: 1, y: 0 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 } };
+  let levelIdx = 0;
+  let completedLevels = new Set();
+  try {
+    const s = JSON.parse(localStorage.getItem('caterpillar_splat_done') || '[]');
+    if (Array.isArray(s)) s.forEach(i => completedLevels.add(i));
+  } catch {}
+
+  let lv = LEVELS[0];
+  let cellSize = 42, boardOx = 0, boardOy = 0;
+  let grid = [];        // 0=墙, 1=未啃/未涂, 2=已啃/已涂
+  let cellAnim = [];
+  let totalWalkable = 0;
+  let clearedCount = 0;
+
+  // 活体分节毛毛虫状态！
+  let curCell = { x: 0, y: 0 };
+  let facing = 'right';
+  let pathTrail = [];   // 头部历史轨迹点 [{x, y}]，6 个独立 3D 圆球沿着轨迹蠕动跟随！
+  let segCount = 5;     // 随吃叶进度从 4 节胖到 7 节！
+  let dash = null;
+  let queuedDir = null;
+  let headSquash = { x: 1, y: 1, vx: 0, vy: 0 };
+  let antSpring = { x: 0, y: 0, vx: 0, vy: 0 }; // 头顶弹簧小触角物理
+  let mood = 'normal';  // 'normal' | 'chomp' | 'bonk' | 'sweat' | 'happy'
+  let moodTimer = 0;
+
+  let crumbs = [];      // 啃叶碎屑 / 颜料飞溅水珠
+  let popTexts = [];
+  let hintArrow = null;
+
+  // 100% 化蝶盛大演出状态（1:1 复刻原视频 00:10–00:14！）
+  let winPhase = null;  // null | { t, rainbowCount, burstDone, bfX, bfY, beads: [], hearts: [] }
+  let time = 0;
+  let blinkTimer = 2.4, blinkDur = 0;
+
+  function cellCenter(cx, cy) {
+    return { x: boardOx + (cx + 0.5) * cellSize, y: boardOy + (cy + 0.5) * cellSize };
+  }
+  function isWall(cx, cy) {
+    if (cx < 0 || cy < 0 || cx >= lv.W || cy >= lv.H) return true;
+    if (!grid || !grid[cy]) return true;
+    return grid[cy][cx] === 0;
+  }
+  function isIsolatedPillar(cx, cy) {
+    if (cx <= 0 || cy <= 0 || cx >= lv.W - 1 || cy >= lv.H - 1) return false;
+    if (!grid || !grid[cy] || grid[cy][cx] !== 0) return false;
+    return !isWall(cx - 1, cy) && !isWall(cx + 1, cy) && !isWall(cx, cy - 1) && !isWall(cx, cy + 1);
+  }
+  function roundRectPath(c, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + rr, y);
+    c.arcTo(x + w, y, x + w, y + h, rr);
+    c.arcTo(x + w, y + h, x, y + h, rr);
+    c.arcTo(x, y + h, x, y, rr);
+    c.arcTo(x, y, x + w, y, rr);
+    c.closePath();
+  }
+
+  /* ======================== 3D 无缝软陶压模迷宫离屏烘焙 ======================== */
+  function rebuildBoardCaches() {
+    if (!grid || grid.length !== lv.H) return;
+    const T = THEMES[themeName];
+    const padX = 24, padY = 22;
+    cellSize = Math.floor(Math.min((CW - padX * 2) / lv.W, (CH - padY * 2) / lv.H));
+    boardOx = Math.round((CW - cellSize * lv.W) / 2);
+    boardOy = Math.round((CH - cellSize * lv.H) / 2);
+
+    const bw = lv.W * cellSize, bh = lv.H * cellSize;
+    const outerR = Math.round(cellSize * 0.36);
+
+    // 1. 底层台面 + 凹槽底板
+    bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    bctx.clearRect(0, 0, CW, CH);
+
+    const bgGrad = bctx.createLinearGradient(0, 0, CW, CH);
+    bgGrad.addColorStop(0, T.deckTop); bgGrad.addColorStop(1, T.deckBot);
+    bctx.fillStyle = bgGrad; bctx.fillRect(0, 0, CW, CH);
+
+    // 凹槽外口高光与柔和阴影
+    roundRectPath(bctx, boardOx - 2, boardOy - 2, bw + 6, bh + 7, outerR + 3);
+    bctx.fillStyle = themeName === 'night' ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.78)';
+    bctx.fill();
+
+    for (let i = 4; i >= 1; i--) {
+      roundRectPath(bctx, boardOx - i * 1.4, boardOy - i * 1.6, bw + i * 2.4, bh + i * 2.4, outerR + i);
+      bctx.fillStyle = themeName === 'night'
+        ? `rgba(0,0,0,${(0.15 - i * 0.026).toFixed(3)})`
+        : `rgba(108, 92, 68, ${(0.075 - i * 0.013).toFixed(3)})`;
+      bctx.fill();
+    }
+
+    bctx.save();
+    roundRectPath(bctx, boardOx, boardOy, bw, bh, outerR);
+    bctx.clip();
+
+    const floorGrad = bctx.createLinearGradient(boardOx, boardOy, boardOx, boardOy + bh);
+    floorGrad.addColorStop(0, T.eatenFloorDeep);
+    floorGrad.addColorStop(0.28, T.eatenFloor);
+    floorGrad.addColorStop(1, T.eatenFloor);
+    bctx.fillStyle = floorGrad; bctx.fillRect(boardOx, boardOy, bw, bh);
+
+    bctx.strokeStyle = T.eatenGrid; bctx.lineWidth = 1;
+    for (let x = 1; x < lv.W; x++) {
+      const gx = boardOx + x * cellSize + 0.5;
+      bctx.beginPath(); bctx.moveTo(gx, boardOy); bctx.lineTo(gx, boardOy + bh); bctx.stroke();
+    }
+    for (let y = 1; y < lv.H; y++) {
+      const gy = boardOy + y * cellSize + 0.5;
+      bctx.beginPath(); bctx.moveTo(boardOx, gy); bctx.lineTo(boardOx + bw, gy); bctx.stroke();
+    }
+
+    const topSh = bctx.createLinearGradient(0, boardOy, 0, boardOy + cellSize * 0.34);
+    topSh.addColorStop(0, T.cavityShadow); topSh.addColorStop(1, 'rgba(0,0,0,0)');
+    bctx.fillStyle = topSh; bctx.fillRect(boardOx, boardOy, bw, cellSize * 0.34);
+
+    const leftSh = bctx.createLinearGradient(boardOx, 0, boardOx + cellSize * 0.26, 0);
+    leftSh.addColorStop(0, T.cavityShadow); leftSh.addColorStop(1, 'rgba(0,0,0,0)');
+    bctx.fillStyle = leftSh; bctx.fillRect(boardOx, boardOy, cellSize * 0.26, bh);
+    bctx.restore();
+
+    // 2. 顶层无缝一体注塑白墙 & 独立圆胖白圆柱
+    wctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    wctx.clearRect(0, 0, CW, CH);
+
+    const lift = Math.max(5, Math.round(cellSize * 0.16));
+    const wallR = Math.round(cellSize * 0.32);
+    const isBlock = (cx, cy) => cx >= 0 && cy >= 0 && cx < lv.W && cy < lv.H && grid[cy][cx] === 0 && !isIsolatedPillar(cx, cy);
+
+    // 落影
+    for (let y = 0; y < lv.H; y++) {
+      for (let x = 0; x < lv.W; x++) {
+        if (grid[y][x] !== 0) continue;
+        const px = boardOx + x * cellSize, py = boardOy + y * cellSize;
+        if (isIsolatedPillar(x, y)) {
+          const cx = px + cellSize * 0.5, cy = py + cellSize * 0.5, pr = cellSize * 0.36;
+          for (let k = 3; k >= 1; k--) {
+            wctx.beginPath();
+            wctx.ellipse(cx + 1.5, cy + lift * 0.8 + k * 1.4, pr * (0.94 + k * 0.08), pr * (0.86 + k * 0.07), 0, 0, Math.PI * 2);
+            wctx.fillStyle = themeName === 'night' ? `rgba(0,0,0,${(0.24 - k * 0.05).toFixed(3)})` : `rgba(54, 42, 28, ${(0.11 - k * 0.022).toFixed(3)})`;
+            wctx.fill();
+          }
+        } else {
+          for (let k = 3; k >= 1; k--) {
+            roundRectPath(wctx, px - 0.5, py + lift * 0.55 + k * 1.3, cellSize + 1, cellSize + 1, wallR);
+            wctx.fillStyle = themeName === 'night' ? `rgba(0,0,0,${(0.20 - k * 0.045).toFixed(3)})` : `rgba(54, 42, 28, ${(0.09 - k * 0.018).toFixed(3)})`;
+            wctx.fill();
+          }
+        }
+      }
+    }
+
+    // 侧壁无缝连接
+    for (let y = 0; y < lv.H; y++) {
+      for (let x = 0; x < lv.W; x++) {
+        if (!isBlock(x, y)) continue;
+        const px = boardOx + x * cellSize, py = boardOy + y * cellSize;
+        const hasR = isBlock(x + 1, y), hasD = isBlock(x, y + 1), hasRD = isBlock(x + 1, y + 1);
+        const sideGrad = wctx.createLinearGradient(px, py, px, py + cellSize + lift * 0.65);
+        sideGrad.addColorStop(0, T.wallSide); sideGrad.addColorStop(1, T.wallSideDeep);
+        wctx.fillStyle = sideGrad;
+        roundRectPath(wctx, px, py + 1, cellSize, cellSize + (hasD ? 0 : lift * 0.6), wallR);
+        wctx.fill();
+        if (hasR) wctx.fillRect(px + cellSize * 0.5, py + 1, cellSize, cellSize + ((hasD || hasRD) ? 0 : lift * 0.6));
+        if (hasD) wctx.fillRect(px, py + cellSize * 0.5 + 1, cellSize, cellSize);
+        if (hasR && hasD && hasRD) wctx.fillRect(px + cellSize * 0.5, py + cellSize * 0.5 + 1, cellSize, cellSize);
+      }
+    }
+
+    // 顶面无缝一体压模
+    const topGrad = wctx.createLinearGradient(boardOx, boardOy - lift, boardOx + bw, boardOy + bh);
+    topGrad.addColorStop(0, T.wallTopHi); topGrad.addColorStop(1, T.wallTopLo);
+    wctx.fillStyle = topGrad;
+    for (let y = 0; y < lv.H; y++) {
+      for (let x = 0; x < lv.W; x++) {
+        if (!isBlock(x, y)) continue;
+        const px = boardOx + x * cellSize, py = boardOy + y * cellSize - lift * 0.35;
+        const hasR = isBlock(x + 1, y), hasD = isBlock(x, y + 1), hasRD = isBlock(x + 1, y + 1);
+        roundRectPath(wctx, px, py, cellSize, cellSize, wallR); wctx.fill();
+        if (hasR) wctx.fillRect(px + cellSize * 0.5, py, cellSize, cellSize);
+        if (hasD) wctx.fillRect(px, py + cellSize * 0.5, cellSize, cellSize);
+        if (hasR && hasD && hasRD) wctx.fillRect(px + cellSize * 0.5, py + cellSize * 0.5, cellSize, cellSize);
+      }
+    }
+
+    // 顶边柔和倒角高光
+    for (let y = 0; y < lv.H; y++) {
+      for (let x = 0; x < lv.W; x++) {
+        if (!isBlock(x, y) || isBlock(x, y - 1)) continue;
+        const px = boardOx + x * cellSize, py = boardOy + y * cellSize - lift * 0.35;
+        const hasL = isBlock(x - 1, y) && !isBlock(x - 1, y - 1);
+        const hasR = isBlock(x + 1, y) && !isBlock(x + 1, y - 1);
+        wctx.fillStyle = themeName === 'night' ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.74)';
+        const insetL = hasL ? 0 : Math.max(8, wallR * 0.72);
+        const insetR = hasR ? 0 : Math.max(8, wallR * 0.72);
+        if (cellSize - insetL - insetR > 4) {
+          roundRectPath(wctx, px + insetL, py + 1.8, cellSize - insetL - insetR, 2.4, 1.2);
+          wctx.fill();
+        }
+      }
+    }
+
+    // 独立白胖 3D 圆柱桩
+    for (let y = 0; y < lv.H; y++) {
+      for (let x = 0; x < lv.W; x++) {
+        if (!isIsolatedPillar(x, y)) continue;
+        const cx = boardOx + (x + 0.5) * cellSize, cy = boardOy + (y + 0.5) * cellSize, pr = cellSize * 0.36;
+        const cylSide = wctx.createLinearGradient(cx - pr, cy, cx + pr, cy + lift);
+        cylSide.addColorStop(0, T.wallSide); cylSide.addColorStop(0.55, T.wallSideDeep); cylSide.addColorStop(1, T.wallSide);
+        wctx.fillStyle = cylSide;
+        wctx.beginPath(); wctx.arc(cx, cy + lift * 0.55, pr, 0, Math.PI * 2); wctx.fill();
+        wctx.fillRect(cx - pr, cy - lift * 0.35, pr * 2, lift * 0.9);
+
+        const cylTop = wctx.createRadialGradient(cx - pr * 0.32, cy - lift * 0.35 - pr * 0.32, pr * 0.08, cx, cy - lift * 0.35, pr * 1.08);
+        cylTop.addColorStop(0, '#ffffff'); cylTop.addColorStop(0.58, T.wallTopHi); cylTop.addColorStop(1, T.wallTopLo);
+        wctx.fillStyle = cylTop;
+        wctx.beginPath(); wctx.arc(cx, cy - lift * 0.35, pr, 0, Math.PI * 2); wctx.fill();
+      }
+    }
+  }
+
+  /* ======================== 关卡初始化 & BFS 提示 ======================== */
+  function renderLevelDots() {
+    levelDotsEl.innerHTML = '';
+    LEVELS.forEach((_, i) => {
+      const d = document.createElement('button');
+      d.type = 'button';
+      d.className = 'lv-dot' + (i === levelIdx ? ' active' : '') + (completedLevels.has(i) ? ' done' : '');
+      d.title = `Level ${i + 1} · ${LEVELS[i].name}`;
+      d.addEventListener('click', () => { SFX.click(1.06); loadLevel(i); });
+      levelDotsEl.appendChild(d);
+    });
+  }
+
+  function updateHUD() {
+    const T = THEMES[themeName];
+    const pct = totalWalkable > 0 ? Math.round((clearedCount / totalWalkable) * 100) : 0;
+    const remain = Math.max(0, totalWalkable - clearedCount);
+    // 剩最后 1–2 格时致敬原视频「卡在 99% 冒汗」喜感！
+    const showPct = (remain > 0 && pct >= 99) ? 99 : pct;
+    leafFillEl.style.width = `${Math.max(5, showPct)}%`;
+    barPctEl.textContent = `${showPct}%`;
+    const unit = T.mode === 'eat_leaf' ? '片叶' : '格';
+    if (remain === 0) {
+      remainTagEl.textContent = '100% 化蝶啦！';
+      remainTagEl.classList.add('tease');
+    } else if (remain <= 3) {
+      remainTagEl.textContent = `💦 就差最后 ${remain} ${unit}！`;
+      remainTagEl.classList.add('tease');
+    } else {
+      remainTagEl.textContent = `剩 ${remain} ${unit}`;
+      remainTagEl.classList.remove('tease');
+    }
+    lvNumEl.textContent = `Lv.${String(levelIdx + 1).padStart(2, '0')}`;
+    lvTitleEl.textContent = lv.name;
+    lvMiniTxt.textContent = `${levelIdx + 1}/${LEVELS.length}`;
+  }
+
+  function initCaterpillarTrail(cx, cy) {
+    const p = cellCenter(cx, cy);
+    // 找一个合法的空白相邻格方向作为尾巴蜷缩方向，绝不穿墙或越出凹槽！
+    let tailDir = null;
+    for (const d of ['left', 'right', 'down', 'up']) {
+      if (!isWall(cx + DIRS[d].x, cy + DIRS[d].y)) { tailDir = DIRS[d]; break; }
+    }
+    pathTrail = [];
+    const maxOffset = tailDir ? cellSize * 0.55 : 0;
+    for (let i = 0; i < 36; i++) {
+      const dist = Math.min(i * 1.4, maxOffset);
+      pathTrail.push({
+        x: p.x + (tailDir ? tailDir.x * dist : 0),
+        y: p.y + (tailDir ? tailDir.y * dist : 0)
+      });
+    }
+  }
+
+  function loadLevel(idx) {
+    levelIdx = (idx + LEVELS.length) % LEVELS.length;
+    lv = LEVELS[levelIdx];
+    grid = Array.from({ length: lv.H }, (_, y) =>
+      Array.from({ length: lv.W }, (_, x) => (lv.map[y][x] === '#' ? 0 : 1))
+    );
+    cellAnim = Array.from({ length: lv.H }, () => Array(lv.W).fill(0));
+    totalWalkable = 0;
+    for (let y = 0; y < lv.H; y++)
+      for (let x = 0; x < lv.W; x++)
+        if (grid[y][x] === 1) totalWalkable++;
+
+    curCell = { x: lv.start[0], y: lv.start[1] };
+    grid[curCell.y][curCell.x] = 2;
+    cellAnim[curCell.y][curCell.x] = 1;
+    clearedCount = 1;
+    segCount = 4;
+    dash = null; queuedDir = null;
+    crumbs = []; popTexts = [];
+    hintArrow = null; winPhase = null;
+    mood = 'normal'; moodTimer = 0;
+    winBannerEl.classList.remove('show');
+
+    facing = 'right';
+    for (const d of ['left', 'up', 'right', 'down']) {
+      if (!isWall(curCell.x + DIRS[d].x, curCell.y + DIRS[d].y)) { facing = d; break; }
+    }
+
+    rebuildBoardCaches();
+    initCaterpillarTrail(curCell.x, curCell.y);
+    renderLevelDots();
+    updateHUD();
+  }
+
+  function computeBestHintDir() {
+    if (clearedCount >= totalWalkable) return null;
+    const idxMap = Array.from({ length: lv.H }, () => Array(lv.W).fill(-1));
+    let n = 0, curMask = 0n;
+    for (let y = 0; y < lv.H; y++)
+      for (let x = 0; x < lv.W; x++)
+        if (grid[y][x] !== 0) {
+          idxMap[y][x] = n;
+          if (grid[y][x] === 2) curMask |= (1n << BigInt(n));
+          n++;
+        }
+    const fullMask = (1n << BigInt(n)) - 1n;
+    const order = ['up', 'right', 'down', 'left'];
+    const q = [[curCell.x, curCell.y, curMask, null]];
+    const seen = new Set([`${curCell.x},${curCell.y},${curMask}`]);
+    let head = 0;
+    while (head < q.length && head < 28000) {
+      const [x, y, mask, firstDir] = q[head++];
+      if (mask === fullMask) return firstDir;
+      for (const d of order) {
+        const dv = DIRS[d];
+        let nx = x, ny = y, nm = mask;
+        while (!isWall(nx + dv.x, ny + dv.y)) {
+          nx += dv.x; ny += dv.y;
+          nm |= (1n << BigInt(idxMap[ny][nx]));
+        }
+        if (nx === x && ny === y) continue;
+        const key = `${nx},${ny},${nm}`;
+        if (!seen.has(key)) { seen.add(key); q.push([nx, ny, nm, firstDir || d]); }
+      }
+    }
+    for (const d of order) {
+      if (!isWall(curCell.x + DIRS[d].x, curCell.y + DIRS[d].y)) return d;
+    }
+    return null;
+  }
+
+  /* ======================== 啃叶冲刺与粒子 ======================== */
+  function spawnCrumbs(x, y, dx, dy, count, burst = false) {
+    const T = THEMES[themeName];
+    for (let i = 0; i < count; i++) {
+      const ang = Math.atan2(-dy, -dx) + (Math.random() - 0.5) * (burst ? 2.9 : 2.2);
+      const spd = burst ? (65 + Math.random() * 155) : (32 + Math.random() * 92);
+      const r = burst ? (2.6 + Math.random() * 4.8) : (2.2 + Math.random() * 3.8);
+      crumbs.push({
+        x: x + (Math.random() - 0.5) * cellSize * 0.45,
+        y: y + (Math.random() - 0.5) * cellSize * 0.45,
+        vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+        r, rot: Math.random() * Math.PI * 2,
+        rotSpd: (Math.random() - 0.5) * 10,
+        isLeaf: T.mode === 'eat_leaf',
+        life: 0, maxLife: burst ? (0.95 + Math.random() * 0.5) : (0.65 + Math.random() * 0.4),
+        color: Math.random() < 0.35 ? T.crumbHi : T.crumbMain
+      });
+    }
+    if (crumbs.length > 160) crumbs.splice(0, crumbs.length - 160);
+  }
+
+  function triggerShake(dx, dy) {
+    boardSlab.style.setProperty('--sh-x', `${(dx * 3.8).toFixed(1)}px`);
+    boardSlab.style.setProperty('--sh-y', `${(dy * 3.8).toFixed(1)}px`);
+    boardSlab.classList.remove('shake');
+    void boardSlab.offsetWidth;
+    boardSlab.classList.add('shake');
+  }
+
+  function pushTrailHead(hx, hy) {
+    if (!pathTrail.length) { pathTrail.push({ x: hx, y: hy }); return; }
+    const prev = pathTrail[0];
+    const dist = Math.hypot(hx - prev.x, hy - prev.y);
+    if (dist > 1.2) {
+      const steps = Math.max(1, Math.ceil(dist / 3));
+      for (let s = 1; s <= steps; s++) {
+        const u = s / steps;
+        pathTrail.unshift({
+          x: prev.x + (hx - prev.x) * u,
+          y: prev.y + (hy - prev.y) * u
+        });
+      }
+    } else {
+      pathTrail[0].x = hx; pathTrail[0].y = hy;
+    }
+    const maxLen = cellSize * (segCount * 0.52 + 1.4);
+    let acc = 0;
+    for (let i = 1; i < pathTrail.length; i++) {
+      acc += Math.hypot(pathTrail[i].x - pathTrail[i - 1].x, pathTrail[i].y - pathTrail[i - 1].y);
+      if (acc > maxLen) { pathTrail.length = i + 1; break; }
+    }
+  }
+
+  function startDash(dirName) {
+    if (winPhase || !DIRS[dirName]) return;
+    SFX.ensure();
+    if (dash) { queuedDir = dirName; return; }
+
+    const dv = DIRS[dirName];
+    const pathCells = [];
+    let nx = curCell.x, ny = curCell.y;
+    while (!isWall(nx + dv.x, ny + dv.y)) {
+      nx += dv.x; ny += dv.y;
+      pathCells.push({ x: nx, y: ny });
+    }
+    facing = dirName;
+    hintArrow = null;
+
+    if (pathCells.length === 0) {
+      headSquash.x = dv.x !== 0 ? 0.74 : 1.24;
+      headSquash.y = dv.y !== 0 ? 0.74 : 1.24;
+      antSpring.vx += dv.x * 130; antSpring.vy += dv.y * 130;
+      mood = 'bonk'; moodTimer = 0.36;
+      SFX.wallThwack(0.6); SFX.buzz(8);
+      return;
+    }
+
+    const startPx = cellCenter(curCell.x, curCell.y);
+    const endCell = pathCells[pathCells.length - 1];
+    const endPx = cellCenter(endCell.x, endCell.y);
+    const dist = Math.hypot(endPx.x - startPx.x, endPx.y - startPx.y);
+    // 略带弹性爬冲速度，让啃叶的咔嚓感和毛毛虫伸缩感看得清清楚楚！
+    const dur = Math.max(0.11, Math.min(0.32, dist / 1280));
+
+    dash = {
+      dir: dirName, dx: dv.x, dy: dv.y,
+      startPx, endPx, pathCells,
+      clearedUpTo: -1, newCleared: 0,
+      t: 0, dur
+    };
+    mood = 'chomp'; moodTimer = dur + 0.16;
+  }
+
+  function clearCell(cx, cy, dObj) {
+    if (grid[cy][cx] === 1) {
+      grid[cy][cx] = 2;
+      cellAnim[cy][cx] = 0.01;
+      clearedCount++;
+      dObj.newCleared++;
+      // 随着吃叶比例，毛毛虫从 4 节慢慢吃胖长到 7 节！
+      const ratio = clearedCount / Math.max(1, totalWalkable);
+      segCount = Math.min(7, 4 + Math.floor(ratio * 3.6));
+      SFX.chomp(dObj.newCleared - 1);
+      updateHUD();
+    }
+    const cp = cellCenter(cx, cy);
+    spawnCrumbs(cp.x, cp.y, dObj.dx, dObj.dy, 5, false);
+  }
+
+  function startButterflyWin() {
+    completedLevels.add(levelIdx);
+    try { localStorage.setItem('caterpillar_splat_done', JSON.stringify([...completedLevels])); } catch {}
+    renderLevelDots();
+    queuedDir = null;
+
+    const head = pathTrail[0] || cellCenter(curCell.x, curCell.y);
+    winPhase = {
+      t: 0,
+      burstDone: false,
+      bfX: head.x,
+      bfY: head.y,
+      beads: [],
+      hearts: []
+    };
+    winBannerEl.textContent = levelIdx === LEVELS.length - 1
+      ? '全部 8 关啃光！彩虹蝴蝶大满贯！'
+      : `Level ${levelIdx + 1} 啃光化蝶！`;
+    winBannerEl.classList.add('show');
+    SFX.butterflyMagic();
+    SFX.buzz([16, 36, 24]);
+  }
+
+  function finishDash() {
+    const d = dash;
+    dash = null;
+    const endCell = d.pathCells[d.pathCells.length - 1];
+    curCell = { x: endCell.x, y: endCell.y };
+    pushTrailHead(d.endPx.x, d.endPx.y);
+
+    for (let i = d.clearedUpTo + 1; i < d.pathCells.length; i++) {
+      clearCell(d.pathCells[i].x, d.pathCells[i].y, d);
+    }
+
+    const isH = d.dx !== 0;
+    headSquash.x = isH ? 0.66 : 1.32;
+    headSquash.y = isH ? 1.32 : 0.66;
+    antSpring.vx += d.dx * 170; antSpring.vy += d.dy * 170;
+
+    spawnCrumbs(d.endPx.x + d.dx * cellSize * 0.25, d.endPx.y + d.dy * cellSize * 0.25, d.dx, d.dy, 14, true);
+    SFX.wallThwack(0.95);
+    SFX.buzz(12);
+    triggerShake(d.dx, d.dy);
+
+    if (d.newCleared >= 3 && clearedCount < totalWalkable) {
+      mood = 'happy'; moodTimer = 0.55;
+      popTexts.push({
+        x: Math.max(boardOx + 42, Math.min(boardOx + lv.W * cellSize - 42, d.endPx.x)),
+        y: Math.max(boardOy + 34, d.endPx.y - cellSize * 0.36),
+        text: THEMES[themeName].mode === 'eat_leaf' ? `咔嚓 +${d.newCleared}` : `涂满 +${d.newCleared}`,
+        life: 0
+      });
+    } else if (d.newCleared === 0) {
+      mood = 'bonk'; moodTimer = 0.32;
+    }
+
+    if (clearedCount >= totalWalkable) {
+      startButterflyWin();
+      return;
+    }
+
+    if (queuedDir) {
+      const next = queuedDir;
+      queuedDir = null;
+      startDash(next);
+    }
+  }
+
+  /* ======================== 渲染：嫩树叶 / 果冻颜料 / 活体毛毛虫 / 化蝶 ======================== */
+  function findNearestTarget(hx, hy) {
+    let best = null, bestD = Infinity;
+    for (let y = 0; y < lv.H; y++)
+      for (let x = 0; x < lv.W; x++)
+        if (grid[y][x] === 1) {
+          const p = cellCenter(x, y);
+          const d = Math.hypot(p.x - hx, p.y - hy);
+          if (d < bestD) { bestD = d; best = p; }
+        }
+    return best;
+  }
+
+  function drawCells(T) {
+    const bw = lv.W * cellSize, bh = lv.H * cellSize;
+    const outerR = Math.round(cellSize * 0.36);
+
+    ctx.save();
+    roundRectPath(ctx, boardOx, boardOy, bw, bh, outerR);
+    ctx.clip();
+
+    if (T.mode === 'eat_leaf') {
+      // 未啃的格子铺满饱满新鲜翠绿树叶（带叶脉纹路）！刚被啃的格子带收缩消失残影！
+      for (let y = 0; y < lv.H; y++) {
+        for (let x = 0; x < lv.W; x++) {
+          const px = boardOx + x * cellSize, py = boardOy + y * cellSize;
+          if (grid[y][x] === 1) {
+            const lg = ctx.createLinearGradient(px, py, px + cellSize, py + cellSize);
+            lg.addColorStop(0, T.leafHi);
+            lg.addColorStop(0.55, T.leafMain);
+            lg.addColorStop(1, T.leafDeep);
+            ctx.fillStyle = lg;
+            roundRectPath(ctx, px + 1.2, py + 1.2, cellSize - 2.4, cellSize - 2.4, cellSize * 0.22);
+            ctx.fill();
+
+            // 精致斜向叶脉纹路（复刻原视频绿叶的温柔纹理！）
+            ctx.strokeStyle = T.leafVein;
+            ctx.lineWidth = 1.25;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(px + cellSize * 0.22, py + cellSize * 0.78);
+            ctx.lineTo(px + cellSize * 0.78, py + cellSize * 0.22);
+            ctx.moveTo(px + cellSize * 0.45, py + cellSize * 0.55);
+            ctx.lineTo(px + cellSize * 0.45, py + cellSize * 0.28);
+            ctx.moveTo(px + cellSize * 0.55, py + cellSize * 0.45);
+            ctx.lineTo(px + cellSize * 0.78, py + cellSize * 0.45);
+            ctx.stroke();
+
+            // 顶部微高光露珠边
+            ctx.fillStyle = 'rgba(255,255,255,0.22)';
+            roundRectPath(ctx, px + 4, py + 3, cellSize - 8, 3.2, 2);
+            ctx.fill();
+          } else if (grid[y][x] === 2 && cellAnim[y][x] < 1) {
+            // 刚被咔嚓啃掉一瞬间的叶片缩小残影
+            const u = cellAnim[y][x];
+            const rem = Math.max(0, 1 - u);
+            const sz = cellSize * rem * 0.85;
+            ctx.save();
+            ctx.globalAlpha = rem * 0.75;
+            ctx.fillStyle = T.leafHi;
+            roundRectPath(ctx, px + (cellSize - sz) / 2, py + (cellSize - sz) / 2, sz, sz, sz * 0.28);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+      }
+    } else {
+      // 果冻涂色模式（薰衣草热粉 / 暗夜青柠）
+      for (let y = 0; y < lv.H; y++) {
+        for (let x = 0; x < lv.W; x++) {
+          if (grid[y][x] !== 2) continue;
+          const px = boardOx + x * cellSize, py = boardOy + y * cellSize;
+          const a = cellAnim[y][x];
+          const sc = a < 1 ? 0.65 + 0.35 * (1 + Math.sin(Math.min(1, a) * Math.PI) * 0.26) : 1;
+          const cx = px + cellSize / 2, cy = py + cellSize / 2, sz = cellSize * sc + 0.8;
+
+          const pg = ctx.createLinearGradient(px, py, px, py + cellSize);
+          pg.addColorStop(0, T.paintHi); pg.addColorStop(0.28, T.paintMain); pg.addColorStop(1, T.paintDeep);
+          ctx.fillStyle = pg;
+          if (sc < 0.995) { roundRectPath(ctx, cx - sz / 2, cy - sz / 2, sz, sz, cellSize * 0.24); ctx.fill(); }
+          else ctx.fillRect(px - 0.5, py - 0.5, cellSize + 1, cellSize + 1);
+
+          ctx.strokeStyle = T.paintGrid; ctx.lineWidth = 1;
+          ctx.strokeRect(px + 0.5, py + 0.5, cellSize - 1, cellSize - 1);
+        }
+      }
+    }
+
+    // 顶缘柔阴影回叠，保持深凹压模立体感
+    const topSh = ctx.createLinearGradient(0, boardOy, 0, boardOy + cellSize * 0.24);
+    topSh.addColorStop(0, 'rgba(30, 20, 12, 0.16)'); topSh.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = topSh; ctx.fillRect(boardOx, boardOy, bw, cellSize * 0.24);
+    ctx.restore();
+  }
+
+  function drawCrumbs() {
+    for (const sp of crumbs) {
+      const u = sp.life / sp.maxLife;
+      const alpha = u < 0.65 ? 0.95 : Math.max(0, (1 - u) / 0.35) * 0.95;
+      const rr = sp.r * (1 - u * 0.25);
+      if (rr <= 0.3 || alpha <= 0.01) continue;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(sp.x, sp.y);
+      ctx.rotate(sp.rot);
+      ctx.fillStyle = sp.color;
+      if (sp.isLeaf) {
+        // 嫩绿小叶屑菱形块
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rr * 1.25, rr * 0.72, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.beginPath(); ctx.arc(0, 0, rr, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.48)';
+        ctx.beginPath(); ctx.arc(-rr * 0.3, -rr * 0.3, rr * 0.3, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  // 采样毛毛虫每一节圆球的位置（带活体波浪拱背蠕动！）
+  function sampleCaterpillarSegments() {
+    if (!pathTrail.length) return [];
+    const dists = [0];
+    for (let i = 1; i < pathTrail.length; i++) {
+      dists.push(dists[i - 1] + Math.hypot(pathTrail[i].x - pathTrail[i - 1].x, pathTrail[i].y - pathTrail[i - 1].y));
+    }
+    const segGap = cellSize * 0.42;
+    const segs = [];
+    for (let k = 0; k < segCount; k++) {
+      // 活体蠕动关键：每一节的间距随正弦波微微收缩伸展，像真毛毛虫一拱一拱！
+      const inchWave = dash ? 0 : Math.sin(time * 5.2 - k * 0.85) * 2.2;
+      const targetD = Math.max(0, k * segGap + inchWave);
+      let pt = pathTrail[pathTrail.length - 1];
+      for (let i = 0; i < dists.length - 1; i++) {
+        if (dists[i + 1] >= targetD) {
+          const span = dists[i + 1] - dists[i] || 1;
+          const f = (targetD - dists[i]) / span;
+          pt = {
+            x: pathTrail[i].x + (pathTrail[i + 1].x - pathTrail[i].x) * f,
+            y: pathTrail[i].y + (pathTrail[i + 1].y - pathTrail[i].y) * f
+          };
+          break;
+        }
+      }
+      // 拱背垂直微起伏 + 轻微左右扭动（停着也能看见它在活蹦乱跳！）
+      const bobY = dash ? 0 : Math.sin(time * 5.2 - k * 0.85) * (k === 0 ? 1.5 : 2.8);
+      const wiggle = dash ? 0 : Math.cos(time * 2.6 - k * 0.7) * (k === 0 ? 0.5 : 1.1);
+      segs.push({ x: pt.x + wiggle, y: pt.y + bobY, idx: k });
+    }
+    return segs;
+  }
+
+  function draw3DSphere(x, y, r, cHi, cMid, cLo, sx = 1, sy = 1) {
+    // 地面柔影
+    ctx.beginPath();
+    ctx.ellipse(x + 1.4, y + r * 0.42 + 3.5, r * 0.96 * sx, r * 0.72 * sy, 0, 0, Math.PI * 2);
+    ctx.fillStyle = themeName === 'night' ? 'rgba(0,0,0,0.34)' : 'rgba(66, 48, 22, 0.16)';
+    ctx.fill();
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(sx, sy);
+    const g = ctx.createRadialGradient(-r * 0.30, -r * 0.34, r * 0.08, 0, 0, r * 1.06);
+    g.addColorStop(0, cHi);
+    g.addColorStop(0.56, cMid);
+    g.addColorStop(1, cLo);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+
+    // 软陶哑光小高光
+    ctx.fillStyle = 'rgba(255,255,255,0.42)';
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.28, -r * 0.36, r * 0.30, r * 0.16, -0.45, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawCaterpillar(T) {
+    if (winPhase && winPhase.burstDone) return; // 化蝶爆开后本体消失变蝴蝶！
+
+    const segs = sampleCaterpillarSegments();
+    if (!segs.length) return;
+
+    const remain = totalWalkable - clearedCount;
+    const isSweating = !winPhase && remain > 0 && remain <= 3; // 剩最后 1-3 格触发 99% 冒汗憋气名场面！
+    const baseR = Math.max(12.5, Math.min(18.5, cellSize * 0.40));
+
+    // 化蝶前 0.52s：从尾巴到头一节一节闪电染成七彩糖果色（1:1 复刻视频 00:10！）
+    const rainbowLit = winPhase ? Math.floor((winPhase.t / 0.46) * (segs.length + 1)) : 0;
+
+    // 从尾巴画到头，让圆球一节叠一节超有立体厚度！
+    for (let k = segs.length - 1; k >= 1; k--) {
+      const s = segs[k];
+      // 尾巴微微渐小圆润可爱
+      const tScale = k === segs.length - 1 ? 0.80 : (0.94 - k * 0.02);
+      const breathR = 1 + Math.sin(time * 5.2 - k * 0.85) * 0.045;
+      const r = baseR * tScale * breathR;
+
+      // 判定这一节是否已经点亮七彩变身
+      const fromTailIdx = segs.length - 1 - k;
+      let cHi = T.bugHi, cMid = T.bugMid, cLo = T.bugLo;
+      if (winPhase && fromTailIdx < rainbowLit) {
+        const pal = RAINBOW_PALETTE[fromTailIdx % RAINBOW_PALETTE.length];
+        cHi = pal[0]; cMid = pal[1]; cLo = pal[2];
+      }
+      draw3DSphere(s.x, s.y, r, cHi, cMid, cLo, 1, 1);
+    }
+
+    // ---- 画戏精毛毛虫圆脑袋（带弹簧触角 + 5种灵魂微表情！） ----
+    const head = segs[0];
+    const headR = baseR * 1.12;
+    const stretchX = dash ? (dash.dx !== 0 ? 1.22 : 0.86) : headSquash.x;
+    const stretchY = dash ? (dash.dy !== 0 ? 1.22 : 0.86) : headSquash.y;
+    const shakeX = isSweating ? Math.sin(time * 28) * 1.1 : 0; // 剩1格急得微微发抖！
+
+    ctx.save();
+    ctx.translate(head.x + shakeX, head.y);
+
+    // 1. 头顶两根会弹簧摇摆的小触角（带粉红小圆球尖尖，1:1 还原视频！）
+    const sw = Math.sin(time * 4.8) * 2.4 + Math.max(-6, Math.min(6, antSpring.x * 0.25));
+    const syOff = Math.max(-5, Math.min(5, antSpring.y * 0.25));
+    for (const side of [-1, 1]) {
+      const bx = side * headR * 0.36;
+      const by = -headR * 0.78;
+      const tx = side * headR * 0.66 + sw * 0.7;
+      const ty = -headR * 1.38 + syOff * 0.6 + Math.cos(time * 4.8 + side) * 1.5;
+
+      ctx.strokeStyle = '#3a2b1c';
+      ctx.lineWidth = 2.1;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.quadraticCurveTo(bx + side * 3, (by + ty) * 0.5, tx, ty);
+      ctx.stroke();
+
+      // 粉红软陶圆球触角尖
+      ctx.fillStyle = T.antennaTip;
+      ctx.beginPath(); ctx.arc(tx, ty, 3.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.6)';
+      ctx.beginPath(); ctx.arc(tx - 1, ty - 1, 1.2, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 2. 圆润鹅黄软陶大脑袋
+    draw3DSphere(0, 0, headR, T.bugHi, T.bugMid, T.bugLo, stretchX, stretchY);
+
+    ctx.scale(stretchX, stretchY);
+
+    // 视线偷瞄最近那片还没啃掉的绿叶！
+    const target = findNearestTarget(head.x, head.y);
+    let lx = 0, ly = 0;
+    if (target) {
+      const dx = target.x - head.x, dy = target.y - head.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      lx = (dx / dist) * headR * 0.14;
+      ly = (dy / dist) * headR * 0.14;
+    }
+
+    // 3. 粉嫩软腮红（剩 1 格憋气时鼓成两大坨红通通腮帮子！）
+    const cheekR = isSweating ? headR * 0.30 : headR * 0.20;
+    ctx.fillStyle = T.cheek;
+    ctx.globalAlpha = isSweating ? 0.72 : 0.48;
+    ctx.beginPath(); ctx.ellipse(-headR * 0.50 + lx * 0.35, headR * 0.20 + ly * 0.35, cheekR, cheekR * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(headR * 0.50 + lx * 0.35, headR * 0.20 + ly * 0.35, cheekR, cheekR * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // 4. 5 种活体微表情（大眼 / 幸福眯眼 / 撞墙 >< / 啃叶 O 嘴 / 99% 委屈大眼冒蓝汗珠）
+    const eyeY = -headR * 0.06 + ly * 0.45;
+    const eyeX = headR * 0.35;
+    const eyeR = Math.max(3.0, headR * 0.22);
+    const activeMood = moodTimer > 0 ? mood : (isSweating ? 'sweat' : 'normal');
+    const blinking = blinkDur > 0 && activeMood === 'normal';
+
+    ctx.strokeStyle = T.eyeInk;
+    ctx.lineWidth = 2.0;
+    ctx.lineCap = 'round';
+
+    for (const side of [-1, 1]) {
+      const ex = side * eyeX + lx * 0.55;
+      if (activeMood === 'bonk') {
+        // 撞墙委屈 > < 眼
+        const s = eyeR * 0.85;
+        ctx.beginPath();
+        if (side < 0) {
+          ctx.moveTo(ex - s, eyeY - s * 0.7); ctx.lineTo(ex + s * 0.5, eyeY); ctx.lineTo(ex - s, eyeY + s * 0.7);
+        } else {
+          ctx.moveTo(ex + s, eyeY - s * 0.7); ctx.lineTo(ex - s * 0.5, eyeY); ctx.lineTo(ex + s, eyeY + s * 0.7);
+        }
+        ctx.stroke();
+      } else if (activeMood === 'happy') {
+        // 吃嗨了弯月幸福笑眼 ^ ^
+        ctx.beginPath();
+        ctx.arc(ex, eyeY + 1.5, eyeR * 0.82, Math.PI * 1.12, Math.PI * 1.88);
+        ctx.stroke();
+      } else if (blinking) {
+        ctx.beginPath();
+        ctx.moveTo(ex - eyeR * 0.85, eyeY); ctx.lineTo(ex + eyeR * 0.85, eyeY);
+        ctx.stroke();
+      } else {
+        // 原视频同款水汪汪黑葡萄大眼（白眼眶 + 黑瞳 + 双晶莹高光！）
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(ex, eyeY, eyeR * 1.15, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = T.eyeInk;
+        ctx.beginPath(); ctx.arc(ex + lx * 0.25, eyeY + ly * 0.25, eyeR * 0.90, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(ex + lx * 0.25 - eyeR * 0.30, eyeY + ly * 0.25 - eyeR * 0.32, eyeR * 0.38, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(ex + lx * 0.25 + eyeR * 0.26, eyeY + ly * 0.25 + eyeR * 0.24, eyeR * 0.18, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // 嘴巴表情
+    const mx = lx * 0.5, my = headR * 0.24 + ly * 0.4;
+    if (activeMood === 'chomp') {
+      // 狂炫绿叶圆圆「O」字贪吃小嘴！
+      ctx.fillStyle = '#b93848';
+      ctx.beginPath(); ctx.ellipse(mx, my + 1, headR * 0.18, headR * 0.21, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ff8599';
+      ctx.beginPath(); ctx.ellipse(mx, my + 3.2, headR * 0.11, headR * 0.08, 0, 0, Math.PI * 2); ctx.fill();
+    } else if (activeMood === 'sweat' || activeMood === 'bonk') {
+      // 委屈小撇嘴 ︵
+      ctx.beginPath();
+      ctx.arc(mx, my + 4.5, headR * 0.15, Math.PI * 1.18, Math.PI * 1.82);
+      ctx.stroke();
+    } else {
+      // 甜美微笑 ︶
+      ctx.beginPath();
+      ctx.arc(mx, my - 1.5, headR * 0.16, 0.2, Math.PI - 0.2);
+      ctx.stroke();
+    }
+
+    // 5. 剩最后 1–2 格时，额头一侧冒出一颗晶莹的蓝色大汗珠（1:1 复刻原视频 00:05.5！）
+    if (isSweating) {
+      const dropSlide = (time * 1.6) % 1;
+      const dx = -headR * 0.72;
+      const dy = -headR * 0.52 + dropSlide * 8;
+      ctx.save();
+      ctx.globalAlpha = dropSlide < 0.8 ? 0.95 : (1 - dropSlide) * 4.75;
+      ctx.fillStyle = '#62d0ff';
+      ctx.beginPath();
+      ctx.moveTo(dx, dy - 5.5);
+      ctx.quadraticCurveTo(dx + 4.5, dy + 1, dx, dy + 4.5);
+      ctx.quadraticCurveTo(dx - 4.5, dy + 1, dx, dy - 5.5);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(dx - 1.2, dy + 0.5, 1.3, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  /* ======================== 100% 化蝶封神演出（1:1 复刻 00:10–00:14） ======================== */
+  function drawButterflyFinale() {
+    if (!winPhase || !winPhase.burstDone) return;
+
+    // 1. 漫天炸开的 3D 彩虹软陶糖果珠
+    for (const b of winPhase.beads) {
+      const alpha = Math.max(0, 1 - b.life / 1.7);
+      if (alpha <= 0.01) continue;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      draw3DSphere(b.x, b.y, b.r, b.pal[0], b.pal[1], b.pal[2]);
+      ctx.restore();
+    }
+
+    // 2. 扑棱双翅起飞的 3D 彩虹黏土小蝴蝶！
+    const elapsed = winPhase.t - 0.48;
+    const popScale = Math.min(1.15, elapsed < 0.25 ? (elapsed / 0.25) * 1.15 : 1.15);
+    const flap = 0.42 + Math.abs(Math.sin(elapsed * 16)) * 0.62; // 高频 Q 弹扇动翅膀！
+    const bx = winPhase.bfX + Math.sin(elapsed * 3.5) * 26;
+    const by = winPhase.bfY - Math.min(72, elapsed * 52) + Math.cos(elapsed * 6) * 8;
+
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.scale(popScale, popScale);
+    ctx.rotate(Math.sin(elapsed * 3.5) * 0.14);
+
+    // 翅膀柔和投影
+    ctx.fillStyle = 'rgba(80, 50, 30, 0.14)';
+    ctx.beginPath(); ctx.ellipse(0, 38, 24 * flap, 8, 0, 0, Math.PI * 2); ctx.fill();
+
+    // 左右四片彩虹渐变软陶翅膀（上粉橘 + 下蓝紫，1:1 致敬原视频 00:11！）
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.scale(side * flap, 1);
+
+      // 上大翼（热粉 + 暖橘斑点）
+      const uw = ctx.createRadialGradient(18, -14, 3, 22, -14, 32);
+      uw.addColorStop(0, '#ffa3c8'); uw.addColorStop(0.6, '#ff5999'); uw.addColorStop(1, '#ff9842');
+      ctx.fillStyle = uw;
+      ctx.beginPath();
+      ctx.ellipse(22, -12, 24, 15, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 232, 138, 0.72)';
+      ctx.beginPath(); ctx.arc(28, -16, 6.2, 0, Math.PI * 2); ctx.fill();
+
+      // 下小翼（天蓝 + 薰衣草紫）
+      const lw = ctx.createRadialGradient(14, 12, 2, 16, 12, 22);
+      lw.addColorStop(0, '#96dcff'); lw.addColorStop(0.6, '#4faef7'); lw.addColorStop(1, '#9b6bf2');
+      ctx.fillStyle = lw;
+      ctx.beginPath();
+      ctx.ellipse(17, 11, 17, 11.5, 0.42, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.beginPath(); ctx.arc(21, 13, 3.8, 0, Math.PI * 2); ctx.fill();
+
+      ctx.restore();
+    }
+
+    // 蝴蝶紫蓝小身子 + 鹅黄圆脑袋
+    draw3DSphere(0, 12, 8.5, '#c99eff', '#9362f0', '#693bc2');
+    draw3DSphere(0, -4, 11.5, '#ffe78a', '#ffbe33', '#de8e12');
+
+    // 小触角
+    for (const side of [-1, 1]) {
+      ctx.strokeStyle = '#3a2b1c'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(side * 4, -14); ctx.quadraticCurveTo(side * 8, -22, side * 11, -24); ctx.stroke();
+      ctx.fillStyle = '#ff6392';
+      ctx.beginPath(); ctx.arc(side * 11, -24, 2.8, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 弯月幸福笑眼
+    ctx.strokeStyle = '#241a10'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
+    for (const side of [-1, 1]) {
+      ctx.beginPath(); ctx.arc(side * 4.2, -4, 2.6, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
+    }
+    ctx.restore();
+
+    // 3. 飘出的小红心 ♥（1:1 复刻视频 00:14 亲吻爱心彩蛋！）
+    for (const h of winPhase.hearts) {
+      const a = Math.max(0, 1 - h.life / 1.1);
+      if (a <= 0.01) continue;
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.translate(h.x, h.y);
+      const s = h.s * (0.7 + Math.min(0.4, h.life * 1.5));
+      ctx.scale(s, s);
+      ctx.fillStyle = '#ff4b7d';
+      ctx.beginPath();
+      ctx.moveTo(0, 4);
+      ctx.bezierCurveTo(-9, -4, -10, -12, -4, -12);
+      ctx.bezierCurveTo(-1, -12, 0, -9, 0, -8);
+      ctx.bezierCurveTo(0, -9, 1, -12, 4, -12);
+      ctx.bezierCurveTo(10, -12, 9, -4, 0, 4);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawHintOverlay() {
+    if (!hintArrow || hintArrow.timer <= 0) return;
+    const p = cellCenter(curCell.x, curCell.y);
+    const dv = DIRS[hintArrow.dir];
+    const pulse = Math.sin(time * 9) * 5;
+    const sx = p.x + dv.x * (cellSize * 0.72 + pulse);
+    const sy = p.y + dv.y * (cellSize * 0.72 + pulse);
+    const ex = sx + dv.x * (cellSize * 0.88);
+    const ey = sy + dv.y * (cellSize * 0.88);
+
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, hintArrow.timer * 1.4);
+    ctx.strokeStyle = '#ffae1e'; ctx.fillStyle = '#ffae1e';
+    ctx.lineWidth = 5.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+    const angle = Math.atan2(dv.y, dv.x), ah = 12;
+    ctx.beginPath();
+    ctx.moveTo(ex + Math.cos(angle) * 4, ey + Math.sin(angle) * 4);
+    ctx.lineTo(ex - Math.cos(angle - 0.65) * ah, ey - Math.sin(angle - 0.65) * ah);
+    ctx.lineTo(ex - Math.cos(angle + 0.65) * ah, ey - Math.sin(angle + 0.65) * ah);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawPopTexts() {
+    for (const p of popTexts) {
+      const u = p.life / 0.85;
+      if (u >= 1) continue;
+      ctx.save();
+      ctx.globalAlpha = u < 0.2 ? u / 0.2 : Math.max(0, 1 - (u - 0.2) / 0.8);
+      ctx.font = '800 15px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = 'rgba(54, 40, 22, 0.5)';
+      ctx.lineWidth = 3.5;
+      ctx.strokeText(p.text, p.x, p.y - u * 28);
+      ctx.fillText(p.text, p.x, p.y - u * 28);
+      ctx.restore();
+    }
+  }
+
+  /* ======================== 自适应缩放 ======================== */
+  function updateScale() {
+    const availW = window.innerWidth - 20;
+    const availH = window.innerHeight - 24;
+    const s = Math.max(0.52, Math.min(1, availW / 492, availH / 646));
+    appShell.style.transform = `scale(${s.toFixed(4)})`;
+
+    const targetDpr = Math.min(window.devicePixelRatio || 1, 2);
+    const tw = Math.round(CW * targetDpr);
+    const th = Math.round(CH * targetDpr);
+    if (canvas.width !== tw || canvas.height !== th) {
+      dpr = targetDpr;
+      canvas.width = tw; canvas.height = th;
+      boardBgCache.width = tw; boardBgCache.height = th;
+      boardWallCache.width = tw; boardWallCache.height = th;
+      rebuildBoardCaches();
+    }
+  }
+
+  /* ======================== 主循环 ======================== */
+  let lastTs = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+    lastTs = now;
+    time += dt;
+
+    blinkTimer -= dt;
+    if (blinkTimer <= 0) { blinkDur = 0.11; blinkTimer = 2.4 + Math.random() * 2.8; }
+    if (blinkDur > 0) blinkDur -= dt;
+    if (moodTimer > 0) moodTimer = Math.max(0, moodTimer - dt);
+
+    // 弹簧物理
+    headSquash.vx += ((1 - headSquash.x) * 380 - headSquash.vx * 18) * dt;
+    headSquash.vy += ((1 - headSquash.y) * 380 - headSquash.vy * 18) * dt;
+    headSquash.x = Math.max(0.58, Math.min(1.42, headSquash.x + headSquash.vx * dt));
+    headSquash.y = Math.max(0.58, Math.min(1.42, headSquash.y + headSquash.vy * dt));
+
+    antSpring.vx += (-antSpring.x * 240 - antSpring.vx * 14) * dt;
+    antSpring.vy += (-antSpring.y * 240 - antSpring.vy * 14) * dt;
+    antSpring.x += antSpring.vx * dt;
+    antSpring.y += antSpring.vy * dt;
+
+    for (let y = 0; y < lv.H; y++)
+      for (let x = 0; x < lv.W; x++)
+        if (cellAnim[y][x] > 0 && cellAnim[y][x] < 1)
+          cellAnim[y][x] = Math.min(1, cellAnim[y][x] + dt * 4.6);
+
+    if (dash) {
+      dash.t += dt / dash.dur;
+      const u = Math.min(1, dash.t);
+      const eased = u < 0.85 ? (u / 0.85) * 0.90 : 0.90 + ((u - 0.85) / 0.15) * 0.10;
+      const hx = dash.startPx.x + (dash.endPx.x - dash.startPx.x) * eased;
+      const hy = dash.startPx.y + (dash.endPx.y - dash.startPx.y) * eased;
+      antSpring.x = -dash.dx * 16; antSpring.y = -dash.dy * 16;
+      pushTrailHead(hx, hy);
+
+      const reachedIdx = Math.min(dash.pathCells.length - 1, Math.floor(eased * dash.pathCells.length));
+      for (let i = dash.clearedUpTo + 1; i <= reachedIdx; i++) {
+        clearCell(dash.pathCells[i].x, dash.pathCells[i].y, dash);
+        dash.clearedUpTo = i;
+      }
+      if (u >= 1) finishDash();
+    }
+
+    for (let i = crumbs.length - 1; i >= 0; i--) {
+      const sp = crumbs[i];
+      sp.life += dt;
+      if (sp.life >= sp.maxLife) { crumbs.splice(i, 1); continue; }
+      sp.x += sp.vx * dt; sp.y += sp.vy * dt; sp.rot += sp.rotSpd * dt;
+      const dmp = Math.pow(0.018, dt);
+      sp.vx *= dmp; sp.vy *= dmp;
+    }
+
+    for (let i = popTexts.length - 1; i >= 0; i--) {
+      popTexts[i].life += dt;
+      if (popTexts[i].life >= 0.85) popTexts.splice(i, 1);
+    }
+
+    if (hintArrow && hintArrow.timer > 0) hintArrow.timer = Math.max(0, hintArrow.timer - dt);
+
+    // 化蝶盛大演出推进！
+    if (winPhase) {
+      winPhase.t += dt;
+      if (!winPhase.burstDone && winPhase.t >= 0.48) {
+        winPhase.burstDone = true;
+        const segs = sampleCaterpillarSegments();
+        const origin = segs[0] || cellCenter(curCell.x, curCell.y);
+        winPhase.bfX = origin.x; winPhase.bfY = origin.y;
+        // 炸出 24 颗五彩软陶糖果球
+        for (let i = 0; i < 24; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const spd = 95 + Math.random() * 210;
+          winPhase.beads.push({
+            x: origin.x + (Math.random() - 0.5) * 28,
+            y: origin.y + (Math.random() - 0.5) * 28,
+            vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 65,
+            r: 5.5 + Math.random() * 6.5,
+            pal: RAINBOW_PALETTE[i % RAINBOW_PALETTE.length],
+            life: 0
+          });
+        }
+        // 冒出 3 颗跳动小红心
+        for (let i = 0; i < 3; i++) {
+          winPhase.hearts.push({
+            x: origin.x + (i - 1) * 22,
+            y: origin.y - 18 - i * 8,
+            vy: -42 - i * 10,
+            s: 0.85 + i * 0.15,
+            life: -i * 0.16
+          });
+        }
+      }
+      if (winPhase.burstDone) {
+        for (const b of winPhase.beads) {
+          b.life += dt;
+          b.vy += 320 * dt;
+          b.x += b.vx * dt; b.y += b.vy * dt;
+          b.vx *= Math.pow(0.28, dt);
+        }
+        for (const h of winPhase.hearts) {
+          h.life += dt;
+          if (h.life > 0) h.y += h.vy * dt;
+        }
+      }
+      if (winPhase.t >= 2.35) {
+        loadLevel(levelIdx + 1);
+      }
+    }
+
+    const T = THEMES[themeName];
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, CW, CH);
+    ctx.drawImage(boardBgCache, 0, 0, CW, CH);
+    drawCells(T);
+    drawCrumbs();
+    ctx.drawImage(boardWallCache, 0, 0, CW, CH);
+    drawHintOverlay();
+    drawCaterpillar(T);
+    drawButterflyFinale();
+    drawPopTexts();
+
+    requestAnimationFrame(tick);
+  }
+
+  /* ======================== 交互绑定 ======================== */
+  window.addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    if (k === 'arrowup' || k === 'w') { e.preventDefault(); startDash('up'); }
+    else if (k === 'arrowright' || k === 'd') { e.preventDefault(); startDash('right'); }
+    else if (k === 'arrowdown' || k === 's') { e.preventDefault(); startDash('down'); }
+    else if (k === 'arrowleft' || k === 'a') { e.preventDefault(); startDash('left'); }
+    else if (k === 'r') { SFX.click(0.95); loadLevel(levelIdx); }
+    else if (k === 'h') { triggerHint(); }
+    else if (k === 'c') { cycleTheme(); }
+    else if (k === 'm') { toggleMute(); }
+  });
+
+  function triggerHint() {
+    SFX.click(1.18);
+    hintBtn.classList.add('pressed');
+    setTimeout(() => hintBtn.classList.remove('pressed'), 120);
+    const best = computeBestHintDir();
+    if (best) hintArrow = { dir: best, timer: 2.6 };
+  }
+
+  resetBtn.addEventListener('click', () => {
+    SFX.click(0.95);
+    resetBtn.classList.add('pressed');
+    setTimeout(() => resetBtn.classList.remove('pressed'), 120);
+    loadLevel(levelIdx);
+  });
+  hintBtn.addEventListener('click', triggerHint);
+  prevLvBtn.addEventListener('click', () => { SFX.click(0.95); loadLevel(levelIdx - 1); });
+  nextLvBtn.addEventListener('click', () => { SFX.click(1.08); loadLevel(levelIdx + 1); });
+
+  // 棋盘任意位置单指/鼠标一划即啃！
+  let swipeStart = null, swipeUsed = false;
+  canvas.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    SFX.ensure();
+    swipeStart = { x: e.clientX, y: e.clientY };
+    swipeUsed = false;
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!swipeStart) return;
+    const dx = e.clientX - swipeStart.x, dy = e.clientY - swipeStart.y;
+    const thresh = swipeUsed ? 36 : 20;
+    if (Math.hypot(dx, dy) > thresh) {
+      startDash(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+      swipeStart = { x: e.clientX, y: e.clientY };
+      swipeUsed = true;
+    }
+  });
+  window.addEventListener('pointerup', () => { swipeStart = null; swipeUsed = false; });
+  window.addEventListener('pointercancel', () => { swipeStart = null; swipeUsed = false; });
+
+  // 4 套色盘切换
+  const swatches = [...document.querySelectorAll('.swatch')];
+  function applyTheme(name) {
+    themeName = name;
+    document.body.dataset.theme = name;
+    swatches.forEach(s => s.classList.toggle('active', s.dataset.set === name));
+    rebuildBoardCaches();
+    updateHUD();
+  }
+  function cycleTheme() {
+    const order = ['leaf', 'splat', 'sky', 'night'];
+    applyTheme(order[(order.indexOf(themeName) + 1) % order.length]);
+    SFX.click(1.06);
+  }
+  swatches.forEach(sw => sw.addEventListener('click', () => { applyTheme(sw.dataset.set); SFX.click(1.06); }));
+
+  const soundIcon = document.getElementById('soundIcon');
+  function toggleMute() {
+    muted = !muted;
+    soundIcon.querySelectorAll('.wave').forEach(el => { el.style.opacity = muted ? '0.18' : '1'; });
+    soundBtn.classList.toggle('muted', muted);
+    if (!muted) SFX.click(1.1);
+  }
+  soundBtn.addEventListener('click', toggleMute);
+
+  ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'click'].forEach((evt) => {
+    window.addEventListener(evt, () => SFX.ensure(), { passive: true });
+  });
+
+  window.addEventListener('resize', updateScale);
+  updateScale();
+  loadLevel(0);
+  rebuildBoardCaches();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
