@@ -139,6 +139,7 @@
 
   let lvlIdx = 1, wordCursor = 0, charIdx = 0; // 默认直进「02 CAPITAL」首都词舞台，点击左上编号可切四套主题
   let score = 0, combo = 0, comboScale = 1, maxCombo = 0;
+  let timeLeft = 60, typedCount = 0, fever = false, ended = false;
   let dropY = 0, dropVy = 0, dropDone = false;
   let shake = 0, t = 0, confetti = [], shards = [], puffs = [], floaters = [];
   let started = false;
@@ -279,9 +280,10 @@
     const ch = String(raw || '').toUpperCase();
     if (!/^[A-Z]$/.test(ch)) return;
     unlockAudio();
-    if (!started) {
-      started = true;
-      wordCursor = 0; score = 0; combo = 0;
+    if (!started || ended) {
+      started = true; ended = false;
+      wordCursor = 0; score = 0; combo = 0; maxCombo = 0;
+      timeLeft = 60; typedCount = 0; fever = false;
       rebuildBg();
       spawnWord(false);
     }
@@ -298,9 +300,11 @@
       playSfx('shatter', 0.62);
       buzz(8);
       combo += 1;
+      typedCount += 1;
       maxCombo = Math.max(maxCombo, combo);
-      comboScale = 1.42;
-      const gain = 10 + Math.min(50, combo * 2);
+      fever = combo >= 10;
+      comboScale = fever ? 1.56 : 1.42;
+      const gain = (10 + Math.min(50, combo * 2)) * (fever ? 2 : 1);
       score += gain;
       keyGlow[ch] = { c: L.accent, t: 1 };
       brokenSet.add(charIdx);
@@ -324,6 +328,7 @@
       playSfx('wrong', 0.65);
       buzz(20);
       combo = 0;
+      fever = false;
       shake = Math.max(shake, 5);
       keyGlow[ch] = { c: '#ff3844', t: 1 };
     }
@@ -390,6 +395,15 @@
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     t += dt;
+
+    if (started && !ended) {
+      timeLeft = Math.max(0, timeLeft - dt);
+      if (timeLeft <= 0) {
+        ended = true;
+        playSfx('win', 0.85);
+        buzz(30);
+      }
+    }
 
     shake = Math.max(0, shake - dt * 32);
     comboScale += (1 - comboScale) * Math.min(1, dt * 11);
@@ -526,11 +540,43 @@
       ctx.fillRect((isPortrait ? 52 : 60) + i * 12, 32, 9, 7);
     }
 
-    // 右上 ×连击 | 分数
+    // 顶栏 60 秒倒计时条 + FEVER 狂热倍分指示
+    if (started) {
+      const tr = Math.max(0, timeLeft / 60);
+      ctx.fillStyle = 'rgba(0,0,0,0.18)';
+      ctx.fillRect(0, 0, W, 5);
+      ctx.fillStyle = timeLeft < 10 ? '#ff2b3f' : (fever ? '#ff9d22' : L.accent);
+      ctx.fillRect(0, 0, W * tr, 5);
+    }
+
+    // 右上 ×连击 | 时间 | 分数
     ctx.textAlign = 'right';
-    ctx.fillStyle = L.ink;
-    ctx.font = `800 ${isPortrait ? 18 : 22}px -apple-system, sans-serif`;
-    ctx.fillText(`×${combo} | ${String(score).padStart(5, '0')}`, W - (isPortrait ? 56 : 74), 32);
+    ctx.fillStyle = timeLeft < 10 && started ? '#ff3844' : L.ink;
+    ctx.font = `800 ${isPortrait ? 17 : 21}px -apple-system, sans-serif`;
+    const timerTxt = started ? `${Math.ceil(timeLeft)}s · ` : '';
+    ctx.fillText(`${timerTxt}×${combo} | ${String(score).padStart(5, '0')}`, W - (isPortrait ? 56 : 74), 32);
+    if (fever && !ended && started) {
+      ctx.fillStyle = '#ff6a1a';
+      ctx.font = '900 13px -apple-system, sans-serif';
+      ctx.fillText('FEVER ×2 狂热倍分', W - (isPortrait ? 56 : 74), 52);
+    }
+
+    if (ended) {
+      const wpm = Math.round(typedCount / 5);
+      const rank = score >= 3500 ? 'S' : score >= 2000 ? 'A' : score >= 1000 ? 'B' : 'C';
+      ctx.fillStyle = 'rgba(14,14,18,0.68)';
+      ctx.fillRect(0, 0, W, deckY);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = L.accent;
+      ctx.font = '900 84px -apple-system, sans-serif';
+      ctx.fillText(rank, W / 2, deckY * 0.36);
+      ctx.fillStyle = '#fff';
+      ctx.font = '800 22px -apple-system, sans-serif';
+      ctx.fillText(`得分 ${score} · 最高连击 ×${maxCombo} · 手速 ${wpm} WPM`, W / 2, deckY * 0.62);
+      ctx.font = '600 15px -apple-system, sans-serif';
+      ctx.fillStyle = 'rgba(255,255,255,0.82)';
+      ctx.fillText('点任意处 / 按 Space 再冲一局 60 秒', W / 2, deckY * 0.78);
+    }
 
     // 静音按钮
     ctx.fillStyle = L.id === '04' ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)';

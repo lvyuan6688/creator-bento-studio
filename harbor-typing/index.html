@@ -4,25 +4,22 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="description" content="驾驶舱视角 3D 机械键盘打字守城：敲击单词发射青蓝激光，打断深海巨蟹机甲与熔岩泰坦进攻！">
+<meta name="description" content="压迫感拉满的海港巨兽防空打字战：巨蟹铁螯射炮弹、熔岩泰坦喷火球砸碎挡风玻璃，敲字激光凌空拦截反击！">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://lvyuan6688.github.io/creator-bento-studio/harbor-typing/">
 <meta property="og:title" content="HARBOR · 机甲打怪兽救船">
-<meta property="og:description" content="敲击键盘发射高能激光，击败巨型海港机甲怪兽与熔岩泰坦！手机点键帽 / 电脑直敲即玩。">
+<meta property="og:description" content="巨兽会扑脸、会开炮砸碎挡风玻璃！敲击键盘飙出激光凌空拦截反击！">
 <meta property="og:image" content="https://lvyuan6688.github.io/creator-bento-studio/harbor-typing/og-cover.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="HARBOR · 机甲打怪兽救船">
-<meta name="twitter:description" content="驾驶舱复古机械键盘打字守城，击溃海港巨兽！">
-<meta name="twitter:image" content="https://lvyuan6688.github.io/creator-bento-studio/harbor-typing/og-cover.png">
 <title>HARBOR · 机甲打怪兽救船</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
   html, body {
     width: 100%; height: 100%; height: 100dvh;
     overflow: hidden; overscroll-behavior: none;
-    background: #1b1e2b;
+    background: #14161f;
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", "PingFang SC", sans-serif;
     touch-action: manipulation;
   }
@@ -75,26 +72,44 @@
   }
   function buzz(ms) { try { navigator.vibrate?.(ms); } catch {} }
 
+  // 精确网格标定过的 Boss 活体锚点（归一化到原图 1280×720）
+  const BOSS_RIG = {
+    1: {
+      name: 'DREDGER',
+      sub: 'DREDGER ATTACKS',
+      eyes: [[0.432, 0.390], [0.517, 0.378]],
+      weapons: [[0.212, 0.340], [0.808, 0.258]],
+      core: [0.478, 0.455],
+      eyeColor: '#ffcf38',
+      threatColor: '#ff4226',
+    },
+    2: {
+      name: 'TITAN',
+      sub: 'TITAN AWAKENS',
+      eyes: [[0.480, 0.320], [0.520, 0.318]],
+      weapons: [[0.500, 0.515], [0.180, 0.720], [0.800, 0.700]],
+      core: [0.500, 0.515],
+      eyeColor: '#ff962e',
+      threatColor: '#ff2b1a',
+    },
+  };
+
   const WORD_PACKS = {
     battle: [
-      { w: 'NAVY', zh: '海军' }, { w: 'SHIP', zh: '巨舰' }, { w: 'GIANT', zh: '巨兽' },
+      { w: 'NAVY', zh: '海军' }, { w: 'SHIP', zh: '巨舰' }, { w: 'FIRE', zh: '开火' },
       { w: 'BLAST', zh: '爆破' }, { w: 'SHIELD', zh: '护盾' }, { w: 'LASER', zh: '激光' },
-      { w: 'CRANE', zh: '吊塔' }, { w: 'ANCHOR', zh: '铁锚' }, { w: 'CANNON', zh: '主炮' },
+      { w: 'LOCK', zh: '锁定' }, { w: 'DODGE', zh: '闪避' }, { w: 'CANNON', zh: '主炮' },
       { w: 'RADAR', zh: '雷达' }, { w: 'FLARE', zh: '照明弹' }, { w: 'STORM', zh: '风暴' },
-      { w: 'TITAN', zh: '泰坦' }, { w: 'HARBOR', zh: '海港' }, { w: 'TORPEDO', zh: '鱼雷' },
-      { w: 'STRIKE', zh: '打击' }, { w: 'ARMOR', zh: '装甲' }, { w: 'BEACON', zh: '信标' },
-      { w: 'DEFEND', zh: '守卫' }, { w: 'IMPACT', zh: '冲击' }, { w: 'MAGMA', zh: '熔岩' },
-      { w: 'CLAW', zh: '铁螯' }, { w: 'STEEL', zh: '钢铁' }, { w: 'SURGE', zh: '涌浪' },
+      { w: 'TITAN', zh: '泰坦' }, { w: 'AIM', zh: '瞄准' }, { w: 'BLOCK', zh: '格挡' },
+      { w: 'STRIKE', zh: '打击' }, { w: 'ARMOR', zh: '装甲' }, { w: 'HOLD', zh: '稳住' },
+      { w: 'MAGMA', zh: '熔岩' }, { w: 'CLAW', zh: '铁螯' }, { w: 'STEEL', zh: '钢铁' },
     ],
     vocab: [
-      { w: 'RESILIENT', zh: '有韧性的' }, { w: 'MOMENTUM', zh: '势头' }, { w: 'CLARITY', zh: '清晰度' },
-      { w: 'PRECISION', zh: '精确' }, { w: 'CRAFT', zh: '手艺' }, { w: 'LEVERAGE', zh: '杠杆' },
-      { w: 'FOCUS', zh: '专注' }, { w: 'SIGNAL', zh: '信号' }, { w: 'ANCHOR', zh: '锚点' },
-      { w: 'PATIENCE', zh: '耐心' }, { w: 'COMPOUND', zh: '复利' }, { w: 'INSIGHT', zh: '洞察' },
-      { w: 'STEADY', zh: '稳健' }, { w: 'LAUNCH', zh: '发布' }, { w: 'SPARK', zh: '火花' },
-      { w: 'HORIZON', zh: '地平线' }, { w: 'COURAGE', zh: '勇气' }, { w: 'HABIT', zh: '习惯' },
-      { w: 'RHYTHM', zh: '节奏' }, { w: 'VALUE', zh: '价值' }, { w: 'SHIP', zh: '交付' },
-      { w: 'DEPTH', zh: '深度' }, { w: 'TRUTH', zh: '真相' }, { w: 'BOLD', zh: '果敢' },
+      { w: 'FOCUS', zh: '专注' }, { w: 'SIGNAL', zh: '信号' }, { w: 'CRAFT', zh: '手艺' },
+      { w: 'BOLD', zh: '果敢' }, { w: 'VALUE', zh: '价值' }, { w: 'SPARK', zh: '火花' },
+      { w: 'TRUTH', zh: '真相' }, { w: 'DEPTH', zh: '深度' }, { w: 'STEADY', zh: '稳健' },
+      { w: 'LAUNCH', zh: '发布' }, { w: 'ANCHOR', zh: '锚点' }, { w: 'HABIT', zh: '习惯' },
+      { w: 'RHYTHM', zh: '节奏' }, { w: 'POWER', zh: '力量' }, { w: 'SHARP', zh: '锋利' },
     ],
   };
 
@@ -116,35 +131,44 @@
   bossImgs[2].src = './boss_titan.webp';
 
   let W = 1280, H = 720, dpr = 1, isPortrait = false;
-  let keyRects = []; // { k, x, y, w, h, row }
-  let keyPress = {}; // letter -> 0..1 press animation
-  let keyGlow = {};  // letter -> { c, t }
+  let keyRects = [], keyPress = {}, keyGlow = {};
+  let soundBtn = { x: 0, y: 0, r: 20 };
+  let modeBtn = { x: 0, y: 0, w: 94, h: 28 };
+  let actionBtn = { x: 0, y: 0, w: 216, h: 56 };
 
-  // 游戏状态
   let packKey = 'battle';
   let state = 'title'; // 'title' | 'play' | 'victory' | 'gameover'
-  let stage = 1; // 1 = DREDGER 巨蟹, 2 = TITAN 熔岩泰坦
-  let bossHp = 100, bossMaxHp = 100, bossHit = 0, bossLunge = 0;
+  let stage = 1;
+  let bossHp = 100, bossMaxHp = 100;
+  let bossHit = 0, bossRecoil = 0, bossCharge = 0;
+  let activeWeaponIdx = 0;
+  let fireCd = 2.6;
   let armor = 100;
-  let attackTimer = 4.6;
-  let score = 0, combo = 0, maxCombo = 0;
+  let score = 0, combo = 0, maxCombo = 0, intercepted = 0;
   let wordObj = WORD_PACKS.battle[0];
   let wordIdx = 0;
   let wordPop = 1;
   let usedWords = new Set();
-  let t = 0, shake = 0;
+
+  let projectiles = []; // { x, y, sx, sy, p: 0..1, speed, kind: 'missile'|'lava' }
+  let cracks = [];      // 玻璃裂纹永久留痕直到重开！
   let lasers = [];
   let sparks = [];
+  let embers = [];
   let floaters = [];
-  let helis = [
-    { x: 0.14, y: 0.19, vx: 0.018, dir: 1 },
-    { x: 0.82, y: 0.24, vx: -0.022, dir: -1 },
-    { x: 0.72, y: 0.14, vx: -0.014, dir: -1 },
-  ];
-  let soundBtn = { x: 0, y: 0, r: 22 };
-  let modeBtn = { x: 0, y: 0, w: 96, h: 32 };
-  let actionBtn = { x: 0, y: 0, w: 220, h: 56 };
+  let shockwaves = [];
+  let redAlert = 0;
+  let hitFlash = 0;
   let wrongFlash = 0;
+  let t = 0, shake = 0;
+  let lastDrawRect = { ox: 0, oy: 0, dw: 1280, dh: 720 };
+
+  function rigToScreen(uv) {
+    return {
+      x: lastDrawRect.ox + uv[0] * lastDrawRect.dw,
+      y: lastDrawRect.oy + uv[1] * lastDrawRect.dh,
+    };
+  }
 
   function pickNextWord() {
     const list = WORD_PACKS[packKey];
@@ -153,27 +177,84 @@
     wordObj = cands[Math.floor(Math.random() * cands.length)];
     usedWords.add(wordObj.w);
     wordIdx = 0;
-    wordPop = 0.2;
-    attackTimer = stage === 1 ? Math.max(3.6, 5.4 - score * 0.0005) : Math.max(2.9, 4.4 - score * 0.0004);
+    wordPop = 0.25;
+  }
+
+  function initEmbers() {
+    embers = [];
+    for (let i = 0; i < 24; i++) {
+      embers.push({
+        x: Math.random() * W,
+        y: Math.random() * H * 0.65,
+        vx: -18 - Math.random() * 28,
+        vy: -25 - Math.random() * 42,
+        r: 1.5 + Math.random() * 2.6,
+        a: 0.35 + Math.random() * 0.5,
+      });
+    }
+  }
+
+  function spawnBossProjectile() {
+    const rig = BOSS_RIG[stage];
+    const wuv = rig.weapons[activeWeaponIdx % rig.weapons.length];
+    activeWeaponIdx += 1;
+    const p = rigToScreen(wuv);
+    // 竖屏左右裁边时，确保炮弹从屏幕可视边缘呼啸扑入，一眼看清威胁！
+    const sx = Math.max(W * 0.14, Math.min(W * 0.86, p.x));
+    const sy = Math.max(H * 0.14, Math.min(H * 0.44, p.y));
+    projectiles.push({
+      sx, sy,
+      x: sx, y: sy,
+      progress: 0,
+      speed: stage === 1 ? 0.21 : 0.25,
+      kind: stage === 1 ? 'missile' : 'lava',
+      spin: Math.random() * 6,
+    });
+    playSfx('boom', 0.38);
+    addSparks(sx, sy, 12, ['#ff9a2e', '#ff3b1f', '#fff0b0']);
+    shake = Math.max(shake, 5);
+  }
+
+  function addGlassCrack() {
+    const cx = W * (0.18 + Math.random() * 0.64);
+    const cy = H * (0.18 + Math.random() * 0.34);
+    const rays = [];
+    const n = 6 + Math.floor(Math.random() * 4);
+    for (let i = 0; i < n; i++) {
+      const a = (Math.PI * 2 * i) / n + (Math.random() - 0.5) * 0.45;
+      const len = 45 + Math.random() * 90;
+      const segs = [];
+      let px = cx, py = cy;
+      for (let s = 1; s <= 3; s++) {
+        px += Math.cos(a + (Math.random() - 0.5) * 0.35) * (len / 3);
+        py += Math.sin(a + (Math.random() - 0.5) * 0.35) * (len / 3);
+        segs.push([px, py]);
+      }
+      rays.push(segs);
+    }
+    cracks.push({ cx, cy, rays });
+    if (cracks.length > 5) cracks.shift();
   }
 
   function startGame() {
     unlockAudio();
-    playSfx('boom', 0.55);
+    playSfx('boom', 0.65);
     state = 'play';
     stage = 1;
-    bossMaxHp = 100; bossHp = 100; bossHit = 0; bossLunge = 0;
+    bossMaxHp = 100; bossHp = 100;
+    bossHit = 0; bossRecoil = 0; bossCharge = 0;
     armor = 100;
-    score = 0; combo = 0; maxCombo = 0;
-    lasers = []; sparks = []; floaters = [];
+    score = 0; combo = 0; maxCombo = 0; intercepted = 0;
+    projectiles = []; cracks = []; lasers = []; sparks = []; floaters = []; shockwaves = [];
+    fireCd = 1.6;
+    redAlert = 0; hitFlash = 0;
     usedWords.clear();
     pickNextWord();
     rebuildBg();
   }
 
   function resize() {
-    W = window.innerWidth;
-    H = window.innerHeight;
+    W = window.innerWidth; H = window.innerHeight;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     isPortrait = H > W * 1.05;
     canvas.width = Math.round(W * dpr);
@@ -182,6 +263,7 @@
     bgCache.height = canvas.height;
     layoutKeys();
     rebuildBg();
+    initEmbers();
   }
 
   function layoutKeys() {
@@ -190,7 +272,7 @@
     const maxW = Math.min(W - (isPortrait ? 14 : 60), isPortrait ? 520 : 980);
     const gap = isPortrait ? 5 : 7;
     const baseKw = (maxW - gap * 9) / 10;
-    const rowH = isPortrait ? Math.min(54, Math.max(40, baseKw * 1.28)) : Math.max(42, (H * 0.31 - gap * 2) / 3);
+    const rowH = isPortrait ? Math.min(54, Math.max(40, baseKw * 1.28)) : Math.max(42, (H * 0.30 - gap * 2) / 3);
     const kbH = rowH * 3 + gap * 2;
     const kbTop = kbBot - kbH;
 
@@ -211,27 +293,18 @@
     actionBtn = { x: W / 2 - 108, y: isPortrait ? H * 0.56 : H * 0.50, w: 216, h: 56 };
   }
 
-  // 预烘焙驾驶舱框架（斜切钢梁 + 底部橙黑台面，原画 Boss 单独绘制以支持实时呼吸与受击爆闪！）
   function rebuildBg() {
     bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     bctx.clearRect(0, 0, W, H);
     const kbFirstY = keyRects.length ? keyRects[0].y : (isPortrait ? H * 0.72 : H * 0.62);
     const deckY = kbFirstY - (isPortrait ? 22 : 18);
 
-    // 驾驶舱底部金属台面（紧贴立体键盘顶部）
     const dg = bctx.createLinearGradient(0, deckY, 0, H);
-    dg.addColorStop(0, '#363b4c');
-    dg.addColorStop(0.35, '#242735');
-    dg.addColorStop(1, '#14161f');
-    bctx.fillStyle = dg;
-    bctx.fillRect(0, deckY, W, H - deckY);
+    dg.addColorStop(0, '#363b4c'); dg.addColorStop(0.35, '#242735'); dg.addColorStop(1, '#14161f');
+    bctx.fillStyle = dg; bctx.fillRect(0, deckY, W, H - deckY);
+    bctx.fillStyle = '#d95328'; bctx.fillRect(0, deckY, W, 6);
+    bctx.fillStyle = '#ff9252'; bctx.fillRect(0, deckY, W, 2);
 
-    bctx.fillStyle = '#d95328';
-    bctx.fillRect(0, deckY, W, 6);
-    bctx.fillStyle = '#ff9252';
-    bctx.fillRect(0, deckY, W, 2);
-
-    // 驾驶舱两侧斜切钢梁
     const bw = isPortrait ? 12 : Math.max(40, W * 0.05);
     bctx.fillStyle = '#1f222f';
     bctx.beginPath();
@@ -243,8 +316,7 @@
     bctx.lineTo(W - bw * 0.42, deckY); bctx.lineTo(W, deckY);
     bctx.closePath(); bctx.fill();
 
-    bctx.strokeStyle = '#e0582a';
-    bctx.lineWidth = isPortrait ? 3 : 4.5;
+    bctx.strokeStyle = '#e0582a'; bctx.lineWidth = isPortrait ? 3 : 4.5;
     bctx.beginPath();
     bctx.moveTo(bw * 1.12, 0); bctx.lineTo(bw * 0.40, deckY);
     bctx.moveTo(W - bw * 1.12, 0); bctx.lineTo(W - bw * 0.40, deckY);
@@ -252,8 +324,7 @@
 
     if (!isPortrait) {
       const drawHazard = (x, y, w, h) => {
-        bctx.fillStyle = '#1b1d26';
-        bctx.fillRect(x, y, w, h);
+        bctx.fillStyle = '#1b1d26'; bctx.fillRect(x, y, w, h);
         bctx.fillStyle = '#e9b635';
         for (let sx = -h; sx < w; sx += 24) {
           bctx.beginPath();
@@ -261,8 +332,7 @@
           bctx.lineTo(x + Math.min(w, sx + 12), y + h);
           bctx.lineTo(x + Math.min(w, sx + 12 + h * 0.6), y);
           bctx.lineTo(x + Math.max(0, sx + h * 0.6), y);
-          bctx.closePath();
-          bctx.fill();
+          bctx.closePath(); bctx.fill();
         }
       };
       drawHazard(0, deckY - 12, bw * 1.45, 26);
@@ -270,242 +340,94 @@
     }
   }
 
-  function drawKeyArtScene(deckY) {
-    const img = bossImgs[stage];
-    if (!bossReady[stage]) {
-      ctx.fillStyle = stage === 1 ? '#303647' : '#261a24';
-      ctx.fillRect(0, 0, W, deckY);
-      return;
-    }
-    // 电影感微呼吸缩放 + 扑击前冲 + 受击震颤
-    const breathe = 1.03 + Math.sin(t * 1.35) * 0.016 + Math.sin(bossLunge * Math.PI) * 0.08 + bossHit * 0.018;
-    const iw = img.naturalWidth, ih = img.naturalHeight;
-    const viewH = deckY + 8;
-    const coverScale = Math.max(W / iw, viewH / ih) * breathe;
-    const dw = iw * coverScale;
-    const dh = ih * coverScale;
-    const ox = (W - dw) / 2 + (Math.random() - 0.5) * bossHit * 14;
-    const oy = (viewH - dh) * (isPortrait ? 0.42 : 0.46) + Math.sin(t * 1.9) * 3;
-    ctx.drawImage(img, ox, oy, dw, dh);
-
-    // 底部柔和海雾暗过渡，托起准星单词牌与炮塔
-    const mist = ctx.createLinearGradient(0, deckY - 110, 0, deckY);
-    mist.addColorStop(0, 'rgba(18,22,32,0)');
-    mist.addColorStop(1, 'rgba(16,20,30,0.56)');
-    ctx.fillStyle = mist;
-    ctx.fillRect(0, deckY - 110, W, 110);
-
-    // 受击高能白橙爆闪（0 模糊，瞬亮！）
-    if (bossHit > 0.08) {
-      ctx.fillStyle = `rgba(255, 198, 120, ${(bossHit * 0.25).toFixed(3)})`;
-      ctx.fillRect(0, 0, W, deckY);
-    }
-  }
-
   function addSparks(x, y, count, colors) {
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2;
-      const spd = 90 + Math.random() * 290;
+      const spd = 90 + Math.random() * 320;
       sparks.push({
-        x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 60,
-        life: 0.35 + Math.random() * 0.35, maxLife: 0.7,
-        size: 3 + Math.random() * 5,
+        x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 70,
+        life: 0.35 + Math.random() * 0.4, maxLife: 0.75,
+        size: 3 + Math.random() * 5.5,
         c: colors[Math.floor(Math.random() * colors.length)],
       });
     }
-  }
-
-  function drawBoss(cx, baseY, scale) {
-    const hitX = (Math.random() - 0.5) * bossHit * 18;
-    const hitY = bossHit * 6 + Math.sin(t * 2.1) * 5;
-    const lunge = Math.sin(bossLunge * Math.PI) * 28;
-    ctx.save();
-    ctx.translate(cx + hitX, baseY + hitY + lunge);
-    ctx.scale(scale, scale);
-
-    const flash = bossHit > 0.35;
-    const dmgRatio = 1 - bossHp / bossMaxHp;
-
-    if (stage === 1) {
-      // DREDGER 巨型海港机械蟹
-      // 6 条蟹腿
-      ctx.strokeStyle = flash ? '#fff0d8' : '#2f3842';
-      ctx.lineWidth = 18;
-      ctx.lineCap = 'round';
-      for (const side of [-1, 1]) {
-        for (let i = 0; i < 3; i++) {
-          const swing = Math.sin(t * 2.6 + i * 1.2 + side) * 6;
-          ctx.beginPath();
-          ctx.moveTo(side * (90 + i * 12), -36 - i * 12);
-          ctx.lineTo(side * (160 + i * 32), -90 - i * 18 + swing);
-          ctx.lineTo(side * (215 + i * 38), 10);
-          ctx.stroke();
-        }
-      }
-      // 巨型钳爪
-      for (const side of [-1, 1]) {
-        const snap = Math.sin(t * 3 + side) * 0.08 + bossLunge * 0.25;
-        ctx.save();
-        ctx.translate(side * 128, -42);
-        ctx.rotate(side * snap);
-        ctx.fillStyle = flash ? '#ffe2c2' : '#404a54';
-        ctx.beginPath();
-        ctx.ellipse(side * 18, -6, 38, 28, side * 0.3, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#e0582a';
-        ctx.beginPath();
-        ctx.arc(side * 28, -14, 14, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-      // 多刺主甲壳
-      const hg = ctx.createRadialGradient(-25, -135, 16, 0, -90, 140);
-      hg.addColorStop(0, flash ? '#ffdfb8' : '#65717c');
-      hg.addColorStop(0.55, '#3b454f');
-      hg.addColorStop(1, '#20262e');
-      ctx.fillStyle = hg;
-      ctx.beginPath();
-      ctx.moveTo(-125, -18);
-      ctx.quadraticCurveTo(-132, -165, 0, -172);
-      ctx.quadraticCurveTo(132, -165, 125, -18);
-      ctx.closePath();
-      ctx.fill();
-
-      // 脊刺
-      ctx.fillStyle = '#2d353e';
-      for (let i = -3; i <= 3; i++) {
-        const sx = i * 28;
-        const sy = -168 + Math.abs(i) * 14;
-        ctx.beginPath();
-        ctx.moveTo(sx - 12, sy + 18);
-        ctx.lineTo(sx, sy - 24 + Math.abs(i) * 3);
-        ctx.lineTo(sx + 12, sy + 18);
-        ctx.closePath(); ctx.fill();
-      }
-      // 受损熔岩裂纹
-      if (dmgRatio > 0.25) {
-        ctx.strokeStyle = '#ff8b2e';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(-48, -110); ctx.lineTo(-22, -78); ctx.lineTo(14, -95);
-        if (dmgRatio > 0.55) {
-          ctx.moveTo(30, -120); ctx.lineTo(52, -62); ctx.lineTo(18, -32);
-        }
-        ctx.stroke();
-      }
-      // 发光黄眼
-      for (const ex of [-26, 26]) {
-        ctx.fillStyle = 'rgba(255,190,45,0.32)';
-        ctx.beginPath(); ctx.arc(ex, -72, 16, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ffda48';
-        ctx.beginPath(); ctx.arc(ex, -72, 9, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#211b10';
-        ctx.beginPath(); ctx.arc(ex, -72, 3.2, 0, Math.PI * 2); ctx.fill();
-      }
-    } else {
-      // TITAN 熔岩泰坦巨兽
-      // 巨型岩石双臂
-      for (const side of [-1, 1]) {
-        const lift = Math.sin(t * 2.4 + side) * 12;
-        ctx.fillStyle = flash ? '#ffe8cc' : '#322930';
-        ctx.beginPath();
-        ctx.ellipse(side * 126, -68 + lift, 42, 72, side * 0.25, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#ff9a2e';
-        ctx.lineWidth = 5;
-        ctx.beginPath();
-        ctx.moveTo(side * 110, -108 + lift); ctx.lineTo(side * 136, -62 + lift);
-        ctx.stroke();
-      }
-      // 主躯干
-      const tg = ctx.createRadialGradient(-20, -145, 18, 0, -90, 145);
-      tg.addColorStop(0, flash ? '#ffe6c6' : '#4a3d42');
-      tg.addColorStop(0.6, '#2a2228');
-      tg.addColorStop(1, '#1a1419');
-      ctx.fillStyle = tg;
-      ctx.beginPath();
-      ctx.arc(0, -82, 108, Math.PI, 0);
-      ctx.lineTo(118, 12); ctx.lineTo(-118, 12);
-      ctx.closePath(); ctx.fill();
-
-      // 全身滚烫熔岩网
-      const pulse = 0.72 + Math.sin(t * 5.2) * 0.26;
-      ctx.strokeStyle = `rgba(255, 152, 40, ${pulse.toFixed(2)})`;
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.moveTo(-64, -135); ctx.lineTo(-26, -86); ctx.lineTo(0, -108); ctx.lineTo(36, -78); ctx.lineTo(68, -128);
-      ctx.moveTo(-42, -52); ctx.lineTo(0, -24); ctx.lineTo(48, -54);
-      ctx.stroke();
-
-      // 烈焰双眼
-      for (const ex of [-28, 28]) {
-        ctx.fillStyle = 'rgba(255,140,28,0.45)';
-        ctx.beginPath(); ctx.arc(ex, -118, 18, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#fff0a6';
-        ctx.beginPath(); ctx.ellipse(ex, -118, 11, 7, 0, 0, Math.PI * 2); ctx.fill();
-      }
-    }
-    ctx.restore();
   }
 
   function handleLetter(raw) {
     const ch = String(raw || '').toUpperCase();
     if (!/^[A-Z]$/.test(ch)) return;
     unlockAudio();
-    if (state !== 'play') {
-      if (state === 'title' || state === 'victory' || state === 'gameover') startGame();
-      return;
-    }
+    if (state !== 'play') { startGame(); return; }
+
     keyPress[ch] = 1;
     const expected = wordObj.w[wordIdx];
     const deckY = (keyRects.length ? keyRects[0].y : (isPortrait ? H * 0.72 : H * 0.62)) - (isPortrait ? 22 : 18);
-    const bossX = W / 2, bossY = deckY * 0.44;
-    const hor = deckY * 0.52;
+    const rig = BOSS_RIG[stage];
 
     if (ch === expected) {
-      playSfx('key', 0.65);
-      playSfx('laser', 0.58);
+      playSfx('key', 0.68);
+      playSfx('laser', 0.62);
       buzz(8);
-      combo += 1;
-      maxCombo = Math.max(maxCombo, combo);
-      score += 12 + Math.min(40, combo * 2);
+      combo += 1; maxCombo = Math.max(maxCombo, combo);
+      score += 14 + Math.min(44, combo * 2);
       keyGlow[ch] = { c: '#38dcff', t: 1 };
 
-      // 炮口发射高能青蓝激光！
+      // 优先瞄准正在逼近的炮弹！没有炮弹则直轰 Boss 弱点/双眼！
+      const targetProj = projectiles.length ? projectiles.reduce((a, b) => a.progress > b.progress ? a : b) : null;
+      const coreP = rigToScreen(rig.core);
+      const tx = targetProj ? targetProj.x : coreP.x + (Math.random() - 0.5) * 90;
+      const ty = targetProj ? targetProj.y : coreP.y + (Math.random() - 0.5) * 60;
       const kr = keyRects.find(r => r.k === ch);
-      const sx = kr ? kr.x + kr.w / 2 : W / 2;
-      const sy = isPortrait ? H * 0.625 : H * 0.62;
-      const tx = bossX + (Math.random() - 0.5) * (isPortrait ? 90 : 180);
-      const ty = bossY + (Math.random() - 0.5) * 70;
-      lasers.push({ sx, sy, tx, ty, t: 1 });
-      addSparks(tx, ty, 10, ['#48e8ff', '#fff5b5', '#ff9033']);
-      bossHit = Math.min(1, bossHit + 0.55);
-      shake = Math.max(shake, 4.5);
+      lasers.push({ sx: kr ? kr.x + kr.w / 2 : W / 2, sy: deckY - 12, tx, ty, t: 1 });
+      addSparks(tx, ty, 12, ['#48e8ff', '#fff4b5', '#ff8c2e']);
 
-      const dmg = 100 / (stage === 1 ? 30 : 38);
-      bossHp = Math.max(0, bossHp - dmg);
+      // 激光把逼近的炮弹稍微打慢并击退 Boss 扑脸压迫感！
+      if (targetProj) targetProj.progress = Math.max(0.05, targetProj.progress - 0.08);
+      bossHit = Math.min(1, bossHit + 0.65);
+      bossRecoil = Math.min(1, bossRecoil + 0.45);
+      shake = Math.max(shake, 5.5);
+
+      bossHp = Math.max(0, bossHp - (100 / (stage === 1 ? 26 : 34)));
       wordIdx += 1;
 
       if (wordIdx >= wordObj.w.length) {
-        const bonus = 80 + combo * 4;
+        // 整词打完 = EMP 大爆炸：凌空引爆所有飞来炮弹 + 重创怪兽！
+        const cleared = projectiles.length;
+        intercepted += cleared;
+        projectiles.forEach(pr => {
+          addSparks(pr.x, pr.y, 18, ['#48e8ff', '#ffdf6b', '#ff6426']);
+          shockwaves.push({ x: pr.x, y: pr.y, r: 10, maxR: 120, t: 1, c: '#48e8ff' });
+        });
+        projectiles = [];
+        bossCharge = 0;
+        bossRecoil = 1;
+        fireCd = Math.max(1.8, stage === 1 ? 2.5 : 2.1);
+
+        const bonus = 90 + combo * 5 + cleared * 60;
         score += bonus;
-        playSfx('boom', 0.78);
-        buzz(18);
-        shake = Math.max(shake, 9);
-        addSparks(bossX, bossY, 22, ['#ff9f2e', '#ff4f22', '#fff0a8', '#48e8ff']);
-        floaters.push({ x: bossX + (Math.random() - 0.5) * 80, y: bossY - 24, text: `+${bonus}`, c: '#ffd94f', life: 0.95 });
+        playSfx('boom', 0.85);
+        buzz(20);
+        shake = 12;
+        shockwaves.push({ x: coreP.x, y: coreP.y, r: 16, maxR: 220, t: 1, c: '#ffbe48' });
+        floaters.push({
+          x: coreP.x, y: coreP.y - 36,
+          text: cleared > 0 ? `拦截 ×${cleared}  +${bonus}` : `重创 +${bonus}`,
+          c: '#ffd94f', life: 1.05,
+        });
 
         if (bossHp <= 0.1) {
           if (stage === 1) {
             stage = 2;
             bossMaxHp = 100; bossHp = 100;
             armor = Math.min(100, armor + 25);
-            rebuildBg();
-            floaters.push({ x: W / 2, y: hor - 90, text: '熔岩泰坦登场！', c: '#ffae42', life: 1.4 });
+            cracks = [];
+            projectiles = [];
+            fireCd = 2.2;
+            floaters.push({ x: W / 2, y: deckY * 0.42, text: '熔岩泰坦破海！', c: '#ff962e', life: 1.5 });
             pickNextWord();
           } else {
             state = 'victory';
-            playSfx('win', 0.85);
+            playSfx('win', 0.9);
             buzz(32);
           }
         } else {
@@ -513,34 +435,29 @@
         }
       }
     } else {
-      playSfx('wrong', 0.65);
+      playSfx('wrong', 0.68);
       buzz(22);
       combo = 0;
       wrongFlash = 1;
-      shake = Math.max(shake, 5);
-      keyGlow[ch] = { c: '#ff4838', t: 1 };
+      shake = Math.max(shake, 6);
+      keyGlow[ch] = { c: '#ff4236', t: 1 };
     }
   }
 
-  // 事件：物理键盘 + 手机/鼠标直戳键帽
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === ' ' || e.key === 'Enter') {
       if (state !== 'play') { e.preventDefault(); startGame(); }
       return;
     }
-    if (e.key === 'm' || e.key === 'M') {
-      if (state !== 'play') { muted = !muted; return; }
-    }
-    if (/^[a-zA-Z]$/.test(e.key)) {
-      e.preventDefault();
-      handleLetter(e.key);
-    }
+    if (/^[a-zA-Z]$/.test(e.key)) { e.preventDefault(); handleLetter(e.key); }
   });
 
-  function onTap(x, y) {
+  canvas.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
     unlockAudio();
-    if (Math.hypot(x - soundBtn.x, y - soundBtn.y) <= soundBtn.r + 10) {
+    const x = e.clientX, y = e.clientY;
+    if (Math.hypot(x - soundBtn.x, y - soundBtn.y) <= soundBtn.r + 12) {
       muted = !muted;
       if (!muted) playSfx('key', 0.6);
       return;
@@ -551,27 +468,18 @@
       if (state === 'play') { usedWords.clear(); pickNextWord(); }
       return;
     }
-    if (state !== 'play') {
-      startGame();
-      return;
-    }
-    // 优先精准命中立体键帽
-    let hitKey = null, bestD = 9999;
+    if (state !== 'play') { startGame(); return; }
+
+    let hitKey = null, bd = 9999;
     for (const kr of keyRects) {
       if (x >= kr.x - 4 && x <= kr.x + kr.w + 4 && y >= kr.y - 6 && y <= kr.y + kr.h + 8) {
         const d = Math.hypot(x - (kr.x + kr.w / 2), y - (kr.y + kr.h / 2));
-        if (d < bestD) { bestD = d; hitKey = kr.k; }
+        if (d < bd) { bd = d; hitKey = kr.k; }
       }
     }
     if (hitKey) handleLetter(hitKey);
-  }
-
-  canvas.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    onTap(e.clientX, e.clientY);
   });
 
-  // 主循环
   let last = performance.now();
   function loop(now) {
     const dt = Math.min(0.05, (now - last) / 1000);
@@ -580,74 +488,202 @@
 
     shake = Math.max(0, shake - dt * 28);
     bossHit = Math.max(0, bossHit - dt * 3.8);
-    bossLunge = Math.max(0, bossLunge - dt * 2.4);
+    bossRecoil = Math.max(0, bossRecoil - dt * 2.5);
     wrongFlash = Math.max(0, wrongFlash - dt * 3.6);
+    hitFlash = Math.max(0, hitFlash - dt * 2.8);
     wordPop = Math.min(1, wordPop + dt * 5.2);
 
     Object.keys(keyPress).forEach(k => { keyPress[k] = Math.max(0, keyPress[k] - dt * 7); });
     Object.keys(keyGlow).forEach(k => { keyGlow[k].t -= dt * 3.2; if (keyGlow[k].t <= 0) delete keyGlow[k]; });
 
+    const deckY = (keyRects.length ? keyRects[0].y : (isPortrait ? H * 0.72 : H * 0.62)) - (isPortrait ? 22 : 18);
+
+    // Boss 主动蓄力发射导弹 / 火球！
     if (state === 'play') {
-      const hitY = (isPortrait ? H * 0.36 : H * 0.34);
-      attackTimer -= dt;
-      if (attackTimer <= 0) {
-        bossLunge = 1;
-        armor = Math.max(0, armor - (stage === 1 ? 14 : 18));
-        shake = 12;
-        playSfx('boom', 0.85);
-        buzz(35);
-        floaters.push({ x: W / 2, y: hitY, text: '受击！', c: '#ff5242', life: 0.9 });
-        attackTimer = stage === 1 ? 4.8 : 3.9;
-        if (armor <= 0) {
-          state = 'gameover';
-          playSfx('wrong', 0.9);
+      fireCd -= dt;
+      bossCharge = fireCd < 1.35 ? Math.max(0, Math.min(1, 1 - fireCd / 1.35)) : Math.max(0, bossCharge - dt * 3);
+      if (fireCd <= 0) {
+        spawnBossProjectile();
+        fireCd = stage === 1 ? Math.max(2.9, 4.2 - score * 0.0003) : Math.max(2.1, 3.2 - score * 0.0003);
+      }
+
+      // 更新逼近的炮弹（越飞越大、直扑驾驶舱玻璃！）
+      let danger = 0;
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const pr = projectiles[i];
+        pr.progress += pr.speed * dt;
+        pr.spin += dt * 7;
+        const ease = pr.progress * pr.progress;
+        pr.x = pr.sx + (W * 0.5 - pr.sx) * ease;
+        pr.y = pr.sy + (deckY * 0.66 - pr.sy) * ease;
+        danger = Math.max(danger, pr.progress);
+
+        // 火星尾迹
+        if (Math.random() < 0.75) {
+          sparks.push({
+            x: pr.x + (Math.random() - 0.5) * 8,
+            y: pr.y + (Math.random() - 0.5) * 8,
+            vx: (Math.random() - 0.5) * 45,
+            vy: -20 - Math.random() * 40,
+            life: 0.25, maxLife: 0.25,
+            size: 3 + pr.progress * 7,
+            c: pr.kind === 'lava' ? '#ff9d2e' : '#ff4b2b',
+          });
         }
+
+        if (pr.progress >= 1) {
+          projectiles.splice(i, 1);
+          armor = Math.max(0, armor - (stage === 1 ? 16 : 20));
+          hitFlash = 1;
+          shake = 18;
+          playSfx('boom', 0.95);
+          buzz(45);
+          addGlassCrack();
+          floaters.push({ x: W / 2, y: deckY * 0.44, text: '玻璃碎裂！-装甲', c: '#ff4838', life: 1.0 });
+          if (armor <= 0) {
+            state = 'gameover';
+            playSfx('wrong', 0.9);
+          }
+        }
+      }
+      redAlert = Math.max(bossCharge * 0.65, danger);
+    } else {
+      redAlert = Math.max(0, redAlert - dt * 2);
+    }
+
+    lasers.forEach(l => l.t -= dt * 6.5); lasers = lasers.filter(l => l.t > 0);
+    shockwaves.forEach(sw => { sw.t -= dt * 2.8; sw.r += (sw.maxR - sw.r) * dt * 8; }); shockwaves = shockwaves.filter(sw => sw.t > 0);
+    sparks.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 380 * dt; p.life -= dt; }); sparks = sparks.filter(p => p.life > 0);
+    floaters.forEach(f => { f.y -= 50 * dt; f.life -= dt; }); floaters = floaters.filter(f => f.life > 0);
+    embers.forEach(e => {
+      e.x += e.vx * dt; e.y += e.vy * dt;
+      if (e.y < -10) { e.y = deckY + 10; e.x = Math.random() * W; }
+      if (e.x < -10) { e.x = W + 10; }
+    });
+
+    // ---- 渲染 ----
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+
+    const rig = BOSS_RIG[stage];
+    const img = bossImgs[stage];
+    if (bossReady[stage]) {
+      // 压迫感核心：蓄力发射与炮弹逼近时怪兽真实猛扑放大！打中就暴退！
+      const threatZoom = state === 'play' ? (bossCharge * 0.14 + Math.min(0.12, (projectiles[0]?.progress || 0) * 0.14)) : 0;
+      const breathe = 1.03 + Math.sin(t * 1.4) * 0.018 + threatZoom - bossRecoil * 0.05;
+      const iw = img.naturalWidth, ih = img.naturalHeight;
+      const viewH = deckY + 8;
+      const sc = Math.max(W / iw, viewH / ih) * breathe;
+      const dw = iw * sc, dh = ih * sc;
+      const ox = (W - dw) / 2 + Math.sin(t * 0.9) * 8 + (Math.random() - 0.5) * (bossHit * 16 + bossCharge * 5);
+      const oy = (viewH - dh) * (isPortrait ? 0.42 : 0.45) + Math.sin(t * 1.9) * 4 - bossRecoil * 10;
+      lastDrawRect = { ox, oy, dw, dh };
+      ctx.drawImage(img, ox, oy, dw, dh);
+
+      // ---- 活体双眼怒火发光 + 蓄力变猩红锁定环！----
+      const rage = Math.max(0.25, bossCharge);
+      rig.eyes.forEach(euv => {
+        const ep = rigToScreen(euv);
+        const er = (isPortrait ? 18 : 26) * (0.9 + Math.sin(t * 9) * 0.12 + bossCharge * 0.8);
+        const eg = ctx.createRadialGradient(ep.x, ep.y, 2, ep.x, ep.y, er);
+        eg.addColorStop(0, bossCharge > 0.35 ? 'rgba(255,60,30,0.92)' : 'rgba(255,220,90,0.72)');
+        eg.addColorStop(0.5, bossCharge > 0.35 ? 'rgba(255,40,20,0.38)' : 'rgba(255,170,30,0.28)');
+        eg.addColorStop(1, 'rgba(255,80,20,0)');
+        ctx.fillStyle = eg;
+        ctx.beginPath(); ctx.arc(ep.x, ep.y, er, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // ---- 武器炮口猩红蓄力球 + 旋转瞄准警告环 ----
+      if (state === 'play' && bossCharge > 0.05) {
+        const wuv = rig.weapons[activeWeaponIdx % rig.weapons.length];
+        const wp = rigToScreen(wuv);
+        const cr = (22 + bossCharge * 42) * (0.92 + Math.sin(t * 22) * 0.1);
+        const wg = ctx.createRadialGradient(wp.x, wp.y, 3, wp.x, wp.y, cr);
+        wg.addColorStop(0, 'rgba(255,250,210,0.96)');
+        wg.addColorStop(0.35, 'rgba(255,80,28,0.85)');
+        wg.addColorStop(1, 'rgba(255,20,10,0)');
+        ctx.fillStyle = wg;
+        ctx.beginPath(); ctx.arc(wp.x, wp.y, cr, 0, Math.PI * 2); ctx.fill();
+
+        ctx.strokeStyle = `rgba(255, 70, 45, ${(bossCharge * 0.9).toFixed(2)})`;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(wp.x, wp.y, cr * 1.15, t * 4, t * 4 + Math.PI * 1.4);
+        ctx.stroke();
+      }
+
+      if (bossHit > 0.08) {
+        ctx.fillStyle = `rgba(255, 210, 140, ${(bossHit * 0.28).toFixed(3)})`;
+        ctx.fillRect(0, 0, W, deckY);
       }
     }
 
-    lasers.forEach(l => l.t -= dt * 6.5);
-    lasers = lasers.filter(l => l.t > 0);
-    sparks.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 420 * dt; p.life -= dt; });
-    sparks = sparks.filter(p => p.life > 0);
-    floaters.forEach(f => { f.y -= 52 * dt; f.life -= dt; });
-    floaters = floaters.filter(f => f.life > 0);
+    // 底部柔和海雾
+    const mist = ctx.createLinearGradient(0, deckY - 110, 0, deckY);
+    mist.addColorStop(0, 'rgba(18,22,32,0)');
+    mist.addColorStop(1, 'rgba(14,18,28,0.58)');
+    ctx.fillStyle = mist;
+    ctx.fillRect(0, deckY - 110, W, 110);
 
-    helis.forEach(h => {
-      h.x += h.vx * dt;
-      if (h.x > 0.92) { h.x = 0.92; h.vx = -Math.abs(h.vx); h.dir = -1; }
-      if (h.x < 0.08) { h.x = 0.08; h.vx = Math.abs(h.vx); h.dir = 1; }
+    // 实时飘飞火炭余烬
+    embers.forEach(e => {
+      ctx.globalAlpha = e.a;
+      ctx.fillStyle = stage === 2 ? '#ffae38' : '#ffd288';
+      ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
+    // 逼近的导弹 / 熔岩火球（越飞越大、直扑镜头，超强压迫感！）
+    projectiles.forEach(pr => {
+      const r = 10 + pr.progress * pr.progress * (isPortrait ? 52 : 70);
+      const pg = ctx.createRadialGradient(pr.x, pr.y, r * 0.15, pr.x, pr.y, r * 1.45);
+      pg.addColorStop(0, '#fff7cc');
+      pg.addColorStop(0.35, pr.kind === 'lava' ? '#ff9422' : '#ff4626');
+      pg.addColorStop(0.75, 'rgba(200,30,10,0.45)');
+      pg.addColorStop(1, 'rgba(200,20,10,0)');
+      ctx.fillStyle = pg;
+      ctx.beginPath(); ctx.arc(pr.x, pr.y, r * 1.45, 0, Math.PI * 2); ctx.fill();
+
+      // 实体核弹/熔岩岩心
+      ctx.fillStyle = pr.kind === 'lava' ? '#3d1c12' : '#2a2d36';
+      ctx.beginPath(); ctx.arc(pr.x, pr.y, r * 0.58, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffdf78'; ctx.lineWidth = Math.max(1.8, r * 0.1); ctx.stroke();
+
+      // 红色锁定预警框
+      if (pr.progress > 0.35) {
+        const rr = r * 1.35;
+        ctx.strokeStyle = `rgba(255,60,40,${(0.45 + Math.sin(t * 24) * 0.35).toFixed(2)})`;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(pr.x, pr.y, rr, 0, Math.PI * 2); ctx.stroke();
+      }
     });
 
-    // 渲染
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const sx = (Math.random() - 0.5) * shake;
-    const sy = (Math.random() - 0.5) * shake;
-    ctx.translate(sx, sy);
+    // 挡风玻璃永久蛛网裂纹（被打中过就一直吓唬你！）
+    cracks.forEach(cr => {
+      ctx.strokeStyle = 'rgba(220,240,255,0.52)';
+      ctx.lineWidth = 1.6;
+      cr.rays.forEach(segs => {
+        ctx.beginPath(); ctx.moveTo(cr.cx, cr.cy);
+        segs.forEach(pt => ctx.lineTo(pt[0], pt[1]));
+        ctx.stroke();
+      });
+    });
 
-    const deckY = (keyRects.length ? keyRects[0].y : (isPortrait ? H * 0.72 : H * 0.62)) - (isPortrait ? 22 : 18);
-
-    // 1. 电影概念原画级 Boss + 动态呼吸/受击闪光
-    drawKeyArtScene(deckY);
-
-    // 2. 叠加驾驶舱斜切钢梁与控制台底座
-    ctx.drawImage(bgCache, 0, 0, W, H);
-
-    // 3. 驾驶舱炮塔 + 激光束 + 火星
-    ctx.fillStyle = '#252834';
-    ctx.beginPath();
-    ctx.roundRect(W / 2 - 28, deckY - 30, 56, 36, 12);
-    ctx.fill();
-    ctx.fillStyle = '#e0582a';
-    ctx.fillRect(W / 2 - 24, deckY - 10, 48, 8);
-    ctx.fillStyle = '#48e8ff';
-    ctx.beginPath(); ctx.arc(W / 2, deckY - 22, 6, 0, Math.PI * 2); ctx.fill();
+    // 冲击波与激光束
+    shockwaves.forEach(sw => {
+      ctx.strokeStyle = sw.c;
+      ctx.globalAlpha = Math.max(0, sw.t);
+      ctx.lineWidth = 5 * sw.t;
+      ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2); ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
 
     lasers.forEach(l => {
       ctx.strokeStyle = `rgba(60, 225, 255, ${(l.t * 0.45).toFixed(2)})`;
-      ctx.lineWidth = 14 * l.t;
+      ctx.lineWidth = 16 * l.t;
       ctx.beginPath(); ctx.moveTo(l.sx, l.sy); ctx.lineTo(l.tx, l.ty); ctx.stroke();
-      ctx.strokeStyle = `rgba(220, 252, 255, ${l.t.toFixed(2)})`;
-      ctx.lineWidth = 4.5 * l.t;
+      ctx.strokeStyle = `rgba(225, 252, 255, ${l.t.toFixed(2)})`;
+      ctx.lineWidth = 5 * l.t;
       ctx.beginPath(); ctx.moveTo(l.sx, l.sy); ctx.lineTo(l.tx, l.ty); ctx.stroke();
     });
 
@@ -658,106 +694,101 @@
     });
     ctx.globalAlpha = 1;
 
-    // 6. 顶栏 HUD（装甲条 / 警示牌 / 分数）
-    // 左上：Boss 血条 + ARMOR 装甲
+    // 边缘红灯心跳警报！
+    if (redAlert > 0.25 && state === 'play') {
+      const pulse = (0.5 + 0.5 * Math.sin(t * 14)) * Math.min(0.45, redAlert * 0.42);
+      const vg = ctx.createLinearGradient(0, 0, 72, 0);
+      vg.addColorStop(0, `rgba(255,32,20,${pulse.toFixed(3)})`);
+      vg.addColorStop(1, 'rgba(255,32,20,0)');
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, 72, deckY);
+      const vg2 = ctx.createLinearGradient(W, 0, W - 72, 0);
+      vg2.addColorStop(0, `rgba(255,32,20,${pulse.toFixed(3)})`);
+      vg2.addColorStop(1, 'rgba(255,32,20,0)');
+      ctx.fillStyle = vg2; ctx.fillRect(W - 72, 0, 72, deckY);
+    }
+    if (hitFlash > 0.05) {
+      ctx.fillStyle = `rgba(255, 50, 30, ${(hitFlash * 0.36).toFixed(3)})`;
+      ctx.fillRect(0, 0, W, deckY);
+    }
+
+    // 驾驶舱边框与台面
+    ctx.drawImage(bgCache, 0, 0, W, H);
+
+    // 炮塔
+    ctx.fillStyle = '#252834';
+    ctx.beginPath(); ctx.roundRect(W / 2 - 28, deckY - 30, 56, 36, 12); ctx.fill();
+    ctx.fillStyle = '#e0582a'; ctx.fillRect(W / 2 - 24, deckY - 10, 48, 8);
+    ctx.fillStyle = '#48e8ff'; ctx.beginPath(); ctx.arc(W / 2, deckY - 22, 6, 0, Math.PI * 2); ctx.fill();
+
+    // HUD
     const hudW = isPortrait ? 136 : 210;
     const drawBar = (x, y, w, h, ratio, label, c1, c2) => {
-      ctx.fillStyle = 'rgba(20,22,32,0.82)';
-      ctx.strokeStyle = '#d99e36';
-      ctx.lineWidth = 1.6;
+      ctx.fillStyle = 'rgba(20,22,32,0.84)'; ctx.strokeStyle = '#d99e36'; ctx.lineWidth = 1.6;
       ctx.beginPath(); ctx.roundRect(x, y, w, h, 6); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = c1;
-      ctx.beginPath(); ctx.roundRect(x + 2, y + 2, Math.max(0, (w - 4) * ratio), h - 4, 4); ctx.fill();
-      ctx.fillStyle = c2;
-      ctx.fillRect(x + 2, y + 2, Math.max(0, (w - 4) * ratio), 4);
-      ctx.fillStyle = '#fff5dc';
-      ctx.font = `700 ${isPortrait ? 11 : 12}px -apple-system, sans-serif`;
+      ctx.fillStyle = c1; ctx.beginPath(); ctx.roundRect(x + 2, y + 2, Math.max(0, (w - 4) * ratio), h - 4, 4); ctx.fill();
+      ctx.fillStyle = c2; ctx.fillRect(x + 2, y + 2, Math.max(0, (w - 4) * ratio), 4);
+      ctx.fillStyle = '#fff5dc'; ctx.font = `700 ${isPortrait ? 11 : 12}px -apple-system, sans-serif`;
       ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
       ctx.fillText(label, x + 8, y + h / 2 + 0.5);
     };
-    drawBar(14, 14, hudW, 24, bossHp / bossMaxHp, stage === 1 ? 'DREDGER' : 'TITAN', '#e85527', '#ff9948');
-    drawBar(14, 42, hudW * 0.82, 16, armor / 100, `ARMOR ${Math.round(armor)}%`, '#33b5e5', '#7ae0ff');
+    drawBar(14, 14, hudW, 24, bossHp / bossMaxHp, rig.name, '#e85527', '#ff9948');
+    drawBar(14, 42, hudW * 0.84, 16, armor / 100, `ARMOR ${Math.round(armor)}%`, armor < 35 ? '#ff3838' : '#33b5e5', armor < 35 ? '#ff8888' : '#7ae0ff');
 
-    // 词库切换胶囊
-    ctx.fillStyle = 'rgba(20,22,32,0.78)';
-    ctx.strokeStyle = 'rgba(255,190,90,0.55)';
-    ctx.lineWidth = 1.2;
+    ctx.fillStyle = 'rgba(20,22,32,0.80)'; ctx.strokeStyle = 'rgba(255,190,90,0.55)'; ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.roundRect(modeBtn.x, modeBtn.y, modeBtn.w, modeBtn.h, 8); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ffd978';
-    ctx.font = '600 12px -apple-system, sans-serif';
+    ctx.fillStyle = '#ffd978'; ctx.font = '600 12px -apple-system, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(packKey === 'battle' ? '海战词库 ⇄' : '高频词库 ⇄', modeBtn.x + modeBtn.w / 2, modeBtn.y + modeBtn.h / 2);
 
-    // 顶部警示铭牌（宽屏居中显示）
     if (!isPortrait) {
-      const pw = 320, ph = 56, px = W / 2 - pw / 2;
-      ctx.fillStyle = '#1b1d28';
-      ctx.strokeStyle = '#e04f2a';
-      ctx.lineWidth = 3;
+      const pw = 310, ph = 54, px = W / 2 - pw / 2;
+      ctx.fillStyle = '#1b1d28'; ctx.strokeStyle = redAlert > 0.5 ? '#ff2b1a' : '#e04f2a'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.roundRect(px, 10, pw, ph, 8); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#ff6d40';
-      ctx.font = '700 11px -apple-system, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(stage === 1 ? 'DREDGER ATTACKS' : 'TITAN AWAKENS', W / 2, 26);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '800 22px -apple-system, sans-serif';
-      ctx.fillText('SAVE THE SHIP', W / 2, 49);
+      ctx.fillStyle = redAlert > 0.5 ? '#ff5544' : '#ff8c40'; ctx.font = '700 11px -apple-system, sans-serif';
+      ctx.textAlign = 'center'; ctx.fillText(projectiles.length ? 'WARNING · MISSILE INCOMING' : rig.sub, W / 2, 25);
+      ctx.fillStyle = '#ffffff'; ctx.font = '800 20px -apple-system, sans-serif';
+      ctx.fillText(projectiles.length ? '敲字凌空拦截！' : 'SAVE THE SHIP', W / 2, 47);
     }
 
-    // 右上分数 + 静音圆钮（留足 SCORE 与数字间距！）
     const sBoxW = isPortrait ? 132 : 154;
     const sBoxX = W - (isPortrait ? 190 : 226);
-    ctx.fillStyle = 'rgba(20,22,32,0.82)';
-    ctx.strokeStyle = '#d99e36';
-    ctx.lineWidth = 1.6;
+    ctx.fillStyle = 'rgba(20,22,32,0.84)'; ctx.strokeStyle = '#d99e36'; ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.roundRect(sBoxX, 14, sBoxW, 36, 8); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ffd978';
-    ctx.font = '700 11px -apple-system, sans-serif';
-    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.fillText('SCORE', sBoxX + 10, 32);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '800 19px -apple-system, sans-serif';
-    ctx.textAlign = 'right';
-    ctx.fillText(String(score).padStart(5, '0'), sBoxX + sBoxW - 10, 33);
+    ctx.fillStyle = '#ffd978'; ctx.font = '700 11px -apple-system, sans-serif';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText('SCORE', sBoxX + 10, 32);
+    ctx.fillStyle = '#fff'; ctx.font = '800 19px -apple-system, sans-serif';
+    ctx.textAlign = 'right'; ctx.fillText(String(score).padStart(5, '0'), sBoxX + sBoxW - 10, 33);
     if (combo >= 2 && state === 'play') {
-      ctx.fillStyle = '#ffcf48';
-      ctx.font = '800 14px -apple-system, sans-serif';
+      ctx.fillStyle = '#ffcf48'; ctx.font = '800 14px -apple-system, sans-serif';
       ctx.fillText(`COMBO ×${combo}`, sBoxX + sBoxW, 68);
     }
 
-    // 静音按钮
-    ctx.fillStyle = 'rgba(20,22,32,0.78)';
-    ctx.beginPath(); ctx.arc(soundBtn.x, soundBtn.y, soundBtn.r, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = muted ? '#778' : '#ffd978';
-    ctx.lineWidth = 1.6; ctx.stroke();
-    ctx.fillStyle = muted ? '#889' : '#fff';
-    ctx.font = '700 13px -apple-system, sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(muted ? '静' : '音', soundBtn.x, soundBtn.y + 1);
+    ctx.fillStyle = 'rgba(20,22,32,0.8)'; ctx.beginPath(); ctx.arc(soundBtn.x, soundBtn.y, soundBtn.r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = muted ? '#778' : '#ffd978'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.fillStyle = muted ? '#889' : '#fff'; ctx.font = '700 13px -apple-system, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(muted ? '静' : '音', soundBtn.x, soundBtn.y + 1);
 
-    // 7. 雷达与仪表盘（仅宽屏左右两侧装饰，超带感！）
     if (!isPortrait) {
-      // 左圆雷达
       const rx = 56, ry = deckY + 26, rr = 34;
       ctx.fillStyle = '#151c22'; ctx.strokeStyle = '#5c6675'; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.arc(rx, ry, rr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.strokeStyle = 'rgba(235,165,45,0.45)'; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.arc(rx, ry, rr * 0.55, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(rx - rr, ry); ctx.lineTo(rx + rr, ry); ctx.moveTo(rx, ry - rr); ctx.lineTo(rx, ry + rr); ctx.stroke();
-      const sa = t * 2.2;
+      const sa = t * 2.5;
       ctx.strokeStyle = '#ffbf38'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx + Math.cos(sa) * rr * 0.9, ry + Math.sin(sa) * rr * 0.9); ctx.stroke();
-
-      // 右圆压力表
+      if (projectiles.length) {
+        ctx.fillStyle = '#ff3828'; ctx.beginPath(); ctx.arc(rx + (Math.random() - 0.5) * 6, ry - 12, 4.5, 0, Math.PI * 2); ctx.fill();
+      }
       const gx = W - 56, gy = deckY + 26;
       ctx.fillStyle = '#151c22'; ctx.strokeStyle = '#5c6675'; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.arc(gx, gy, rr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      const na = -2.2 + (combo / 30) * 3.8 + Math.sin(t * 6) * 0.08;
-      ctx.strokeStyle = '#ff9838'; ctx.lineWidth = 2.6;
+      const na = -2.2 + Math.max(redAlert, combo / 28) * 3.2;
+      ctx.strokeStyle = redAlert > 0.5 ? '#ff3828' : '#ff9838'; ctx.lineWidth = 2.6;
       ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + Math.cos(Math.min(0.8, na)) * rr * 0.78, gy + Math.sin(Math.min(0.8, na)) * rr * 0.78); ctx.stroke();
     }
 
-    // 8. 游戏中目标单词牌（放在怪兽下沿，100% 露出凶猛发光黄眼！）
+    // 目标单词牌
     if (state === 'play') {
       const w = wordObj.w;
       const fs = isPortrait ? 30 : 36;
@@ -767,105 +798,63 @@
       const bx = W / 2 - boxW / 2;
       const by = deckY - boxH - (isPortrait ? 52 : 42);
       const sc = 0.8 + wordPop * 0.2;
-
       ctx.save();
-      ctx.translate(W / 2, by + boxH / 2);
-      ctx.scale(sc, sc);
-      ctx.translate(-W / 2, -(by + boxH / 2));
-
-      // 攻击倒计时红黄细条
-      const ratio = Math.max(0, attackTimer / (stage === 1 ? 5.2 : 4.2));
-      ctx.fillStyle = wrongFlash > 0.2 ? '#591b18' : 'rgba(18,24,34,0.88)';
-      ctx.strokeStyle = ratio < 0.3 ? '#ff4a38' : '#e0a236';
-      ctx.lineWidth = 2.6;
+      ctx.translate(W / 2, by + boxH / 2); ctx.scale(sc, sc); ctx.translate(-W / 2, -(by + boxH / 2));
+      ctx.fillStyle = wrongFlash > 0.2 ? '#591b18' : 'rgba(18,24,34,0.90)';
+      ctx.strokeStyle = projectiles.length ? '#ff462e' : '#e0a236';
+      ctx.lineWidth = projectiles.length ? 3.2 : 2.6;
       ctx.beginPath(); ctx.roundRect(bx, by, boxW, boxH, 12); ctx.fill(); ctx.stroke();
-
-      ctx.fillStyle = ratio < 0.3 ? '#ff4a38' : '#38dcff';
-      ctx.fillRect(bx + 10, by + boxH - 7, Math.max(0, (boxW - 20) * ratio), 3.5);
-
-      ctx.font = `900 ${fs}px -apple-system, BlinkMacSystemFont, sans-serif`;
+      ctx.font = `900 ${fs}px -apple-system, sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const startX = W / 2 - ((w.length - 1) * charW) / 2;
       for (let i = 0; i < w.length; i++) {
-        const cx = startX + i * charW;
-        if (i < wordIdx) ctx.fillStyle = '#38dcff';
-        else if (i === wordIdx) ctx.fillStyle = '#ffd948';
-        else ctx.fillStyle = '#f4f6fa';
-        ctx.fillText(w[i], cx, by + boxH * 0.45);
+        ctx.fillStyle = i < wordIdx ? '#38dcff' : (i === wordIdx ? '#ffd948' : '#f4f6fa');
+        ctx.fillText(w[i], startX + i * charW, by + boxH * 0.48);
       }
       ctx.font = '600 12px -apple-system, sans-serif';
-      ctx.fillStyle = 'rgba(235,240,248,0.78)';
-      ctx.fillText(wordObj.zh, W / 2, by - 12);
+      ctx.fillStyle = projectiles.length ? '#ff9d8c' : 'rgba(235,240,248,0.85)';
+      ctx.fillText(projectiles.length ? `拦截炮弹 · ${wordObj.zh}` : wordObj.zh, W / 2, by - 12);
       ctx.restore();
     }
 
-    // 9. 立体复古米黄机械键盘（QWERTY）
+    // 机械键盘
     const nextChar = state === 'play' ? wordObj.w[wordIdx] : '';
     for (const kr of keyRects) {
       const pr = keyPress[kr.k] || 0;
       const gl = keyGlow[kr.k];
       const isNext = kr.k === nextChar;
       const dy = pr * 5;
-
-      // 键帽暗底厚度
-      ctx.fillStyle = gl ? (gl.c === '#ff4838' ? '#8c2218' : '#1b7a94') : (isNext ? '#247f9b' : '#857762');
+      ctx.fillStyle = gl ? (gl.c === '#ff4236' ? '#8c2218' : '#1b7a94') : (isNext ? '#247f9b' : '#857762');
       ctx.beginPath(); ctx.roundRect(kr.x, kr.y + 6, kr.w, kr.h, 8); ctx.fill();
-
-      // 键帽顶面
-      let topC = '#efe4cc';
-      if (gl) topC = gl.c;
-      else if (isNext) topC = '#7ae4ff';
-      ctx.fillStyle = topC;
+      ctx.fillStyle = gl ? gl.c : (isNext ? '#7ae4ff' : '#efe4cc');
       ctx.beginPath(); ctx.roundRect(kr.x, kr.y + dy, kr.w, kr.h, 8); ctx.fill();
-
-      // 顶高光细线
-      ctx.strokeStyle = isNext ? '#d4f8ff' : '#fff8e8';
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
-
+      ctx.strokeStyle = isNext ? '#d4f8ff' : '#fff8e8'; ctx.lineWidth = 1.4; ctx.stroke();
       ctx.fillStyle = (gl || isNext) ? '#0e1d26' : '#2a241c';
       ctx.font = `800 ${isPortrait ? 16 : 21}px -apple-system, sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(kr.k, kr.x + kr.w / 2, kr.y + dy + kr.h / 2 + 1);
     }
 
-    // 10. 爆字浮字
     floaters.forEach(f => {
       ctx.globalAlpha = Math.max(0, Math.min(1, f.life));
       ctx.font = '900 28px -apple-system, sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#1b1d28';
-      ctx.fillText(f.text, f.x + 2, f.y + 2);
-      ctx.fillStyle = f.c;
-      ctx.fillText(f.text, f.x, f.y);
+      ctx.fillStyle = '#1b1d28'; ctx.fillText(f.text, f.x + 2, f.y + 2);
+      ctx.fillStyle = f.c; ctx.fillText(f.text, f.x, f.y);
     });
     ctx.globalAlpha = 1;
 
-    // 11. 开始 / 胜利 / 失败 遮罩按钮
     if (state !== 'play') {
-      ctx.fillStyle = 'rgba(16,18,26,0.52)';
-      ctx.fillRect(0, 0, W, deckY);
-
+      ctx.fillStyle = 'rgba(14,16,24,0.48)'; ctx.fillRect(0, 0, W, deckY);
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillStyle = state === 'gameover' ? '#ff6958' : '#ffd85c';
       ctx.font = `900 ${isPortrait ? 32 : 46}px -apple-system, sans-serif`;
-      ctx.fillText(
-        state === 'title' ? 'SAVE THE SHIP' : state === 'victory' ? '海港守卫成功！' : '船体失守…再来！',
-        W / 2, actionBtn.y - 54
-      );
-      ctx.fillStyle = '#eef2f8';
-      ctx.font = `600 ${isPortrait ? 14 : 16}px -apple-system, sans-serif`;
-      ctx.fillText(
-        state === 'title' ? '敲击电脑键盘 / 点下方米黄键帽发射激光打断怪兽' : `得分 ${score} · 最高连击 ×${maxCombo}`,
-        W / 2, actionBtn.y - 18
-      );
-
-      ctx.fillStyle = '#b93612';
-      ctx.beginPath(); ctx.roundRect(actionBtn.x, actionBtn.y + 5, actionBtn.w, actionBtn.h, 14); ctx.fill();
-      ctx.fillStyle = '#f25c2a';
-      ctx.beginPath(); ctx.roundRect(actionBtn.x, actionBtn.y, actionBtn.w, actionBtn.h, 14); ctx.fill();
-      ctx.fillStyle = '#fff';
-      ctx.font = '800 20px -apple-system, sans-serif';
+      ctx.fillText(state === 'title' ? 'SAVE THE SHIP' : state === 'victory' ? '海港守卫成功！' : '玻璃击穿…再来！', W / 2, actionBtn.y - 54);
+      ctx.fillStyle = '#eef2f8'; ctx.font = `600 ${isPortrait ? 14 : 16}px -apple-system, sans-serif`;
+      ctx.fillText(state === 'title' ? '怪兽会猛扑开炮！敲字飙激光凌空拦截并打爆它' : `得分 ${score} · 拦截炮弹 ${intercepted} · 最高连击 ×${maxCombo}`, W / 2, actionBtn.y - 18);
+      ctx.fillStyle = '#b93612'; ctx.beginPath(); ctx.roundRect(actionBtn.x, actionBtn.y + 5, actionBtn.w, actionBtn.h, 14); ctx.fill();
+      ctx.fillStyle = '#f25c2a'; ctx.beginPath(); ctx.roundRect(actionBtn.x, actionBtn.y, actionBtn.w, actionBtn.h, 14); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '800 20px -apple-system, sans-serif';
       ctx.fillText(state === 'title' ? '立即开火' : '再战一局', W / 2, actionBtn.y + actionBtn.h / 2 + 1);
     }
 
